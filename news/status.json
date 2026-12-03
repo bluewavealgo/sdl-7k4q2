@@ -1,11 +1,11 @@
 {
- "at": 1796224066474,
+ "at": 1796318316295,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
   "Splash247 (maritime)": 10,
   "Hellenic Shipping News (maritime)": 20,
-  "Google News (maritime)": 36,
+  "Google News (maritime)": 38,
   "The Hindu (india)": 40,
   "India Today (india)": 20,
   "Times of India (india)": 20,
@@ -14,7 +14,7 @@
   "Moneycontrol (markets)": 15,
   "Economic Times (markets)": 40,
   "Mint (markets)": 35,
-  "Business Standard (markets)": 35,
+  "Business Standard (markets)": "failed: HTTP Error 403: Forbidden",
   "BusinessLine (markets)": 40,
   "Rushlane (tech)": 8,
   "MotorBeam (tech)": 15,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 403,
+ "new": 386,
  "bySection": {
-  "maritime": 75,
+  "maritime": 79,
   "india": 120,
-  "markets": 117,
-  "tech": 91
+  "markets": 91,
+  "tech": 96
  },
- "withPoints": 365,
- "withImage": 360,
- "withPrice": 19
+ "withPoints": 341,
+ "withImage": 337,
+ "withPrice": 20
 }
