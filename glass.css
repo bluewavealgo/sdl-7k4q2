@@ -252,3 +252,107 @@ table.sheet td:first-child,table.sheet th,.nmonth>summary{background:var(--solid
   .sec-h .f{min-width:0;flex:1 1 100%}
 }
 @media (prefers-reduced-motion:reduce){.dn-knob,.h-act span{transition:none}}
+
+/* =================== colour, gloss and hover (v2) =================== */
+:root{--c-aqua:#0fa3a3;--c-blue:#2f6fd6;--c-amber:#d9930b;--c-coral:#e0564f;--c-violet:#7a5ad8;--c-green:#1c9a63;--c-gold:#c9a045;
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%);--ring:linear-gradient(135deg,rgba(201,160,69,.7),rgba(15,163,163,.45),rgba(122,90,216,.45))}
+:root[data-theme="dark"]{--c-aqua:#3fe0d0;--c-blue:#6aa8ff;--c-amber:#ffc44d;--c-coral:#ff7d74;--c-violet:#b39bff;--c-green:#4fd8a0;--c-gold:#f0cf78;
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%);--ring:linear-gradient(135deg,rgba(240,207,120,.75),rgba(63,224,208,.5),rgba(179,155,255,.55))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-aqua:#3fe0d0;--c-blue:#6aa8ff;--c-amber:#ffc44d;--c-coral:#ff7d74;--c-violet:#b39bff;--c-green:#4fd8a0;--c-gold:#f0cf78;
+  --gloss:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 42%);--ring:linear-gradient(135deg,rgba(240,207,120,.75),rgba(63,224,208,.5),rgba(179,155,255,.55))}}
+
+/* night: coloured light behind the glass (aqua top-left, violet bottom-right, warm gold near the top) */
+:root[data-theme="dark"] body{background:
+  radial-gradient(700px 520px at 8% 4%,rgba(63,224,208,.20),transparent 62%),
+  radial-gradient(760px 600px at 96% 96%,rgba(150,110,255,.24),transparent 62%),
+  radial-gradient(560px 420px at 62% 0%,rgba(240,190,90,.16),transparent 64%),
+  radial-gradient(640px 520px at 30% 78%,rgba(70,140,255,.16),transparent 64%),
+  linear-gradient(160deg,#18315e,#1f3f74 55%,#243f78) fixed;background-attachment:fixed}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body{background:
+  radial-gradient(700px 520px at 8% 4%,rgba(63,224,208,.20),transparent 62%),radial-gradient(760px 600px at 96% 96%,rgba(150,110,255,.24),transparent 62%),
+  radial-gradient(560px 420px at 62% 0%,rgba(240,190,90,.16),transparent 64%),radial-gradient(640px 520px at 30% 78%,rgba(70,140,255,.16),transparent 64%),
+  linear-gradient(160deg,#18315e,#1f3f74 55%,#243f78) fixed;background-attachment:fixed}}
+/* day: a little warmth and sky behind the glass too */
+:root:not([data-theme="dark"]) body{background:radial-gradient(700px 500px at 6% 0%,rgba(15,163,163,.10),transparent 60%),radial-gradient(760px 560px at 100% 100%,rgba(122,90,216,.10),transparent 62%),radial-gradient(600px 420px at 60% 0%,rgba(226,191,99,.18),transparent 62%),linear-gradient(160deg,var(--bg1),var(--bg2)) fixed}
+
+/* the BlueWave Algo logo is light blue: give it a navy badge in day mode so it reads clearly */
+.by-bw .wm{background:#14305c;border-radius:8px;padding:3px 8px;height:24px;box-shadow:inset 0 0 0 1px rgba(226,191,99,.45)}
+:root[data-theme="dark"] .by-bw .wm{background:transparent;padding:0;height:20px;box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .by-bw .wm{background:transparent;padding:0;height:20px;box-shadow:none}}
+.about-hero img{background:#14305c;border-radius:14px;padding:10px 16px}
+
+/* glossy glass: a light sheen across the top and a thin gradient edge */
+.card,.cgroup,.doc,.folder,.sumrow .tile,.h-tile,.h-act,.h-yr,.fy,.notice{position:relative}
+.card,.cgroup,.doc,.folder,.sumrow .tile,.h-tile,.h-act,.h-yr,.fy{isolation:isolate}
+.card::before,.cgroup::before,.doc::before,.folder::before,.sumrow .tile::before,.h-tile::before,.h-act::before,.h-yr::before,.fy::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--gloss);pointer-events:none;z-index:-1}
+.h-tile::after,.h-yr::after,.h-act::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:var(--ring);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.55;transition:opacity .25s}
+
+/* each tile its own colour */
+.h-tile{--tc:var(--c-gold);background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 16%,var(--paper)),var(--paper) 70%)}
+.h-tile .lab svg{stroke:var(--tc)}
+.h-tile .lab{color:color-mix(in srgb,var(--tc) 55%,var(--muted))}
+.h-tile b{color:color-mix(in srgb,var(--tc) 70%,var(--ink))}
+.h-tile .mbar i{background:linear-gradient(90deg,var(--tc),color-mix(in srgb,var(--tc) 50%,#fff))}
+.c-aqua{--tc:var(--c-aqua)}.c-blue{--tc:var(--c-blue)}.c-amber{--tc:var(--c-amber)}.c-coral{--tc:var(--c-coral)}.c-violet{--tc:var(--c-violet)}.c-green{--tc:var(--c-green)}
+.h-tile.bad b{color:var(--c-coral)}.h-tile.warn b{color:var(--c-amber)}.h-tile.ok b{color:var(--c-green)}
+:root[data-theme="dark"] .h-tile{background:linear-gradient(145deg,color-mix(in srgb,var(--tc) 26%,transparent),rgba(255,255,255,.06) 75%)}
+:root[data-theme="dark"] .h-tile b{color:color-mix(in srgb,var(--tc) 55%,#fff)}
+
+/* quick actions in their own gradients */
+.h-act{--ac1:#c9a045;--ac2:#f3d88f}
+.a-gold{--ac1:#b98d2c;--ac2:#f0cf78}.a-teal{--ac1:#0b8f8f;--ac2:#46d8c8}.a-blue{--ac1:#2456b8;--ac2:#6aa8ff}.a-violet{--ac1:#5b3fc0;--ac2:#b39bff}
+.h-act span{background:linear-gradient(145deg,var(--ac1),var(--ac2));box-shadow:0 10px 20px -10px var(--ac1),inset 0 1px 0 rgba(255,255,255,.45)}
+.h-act span svg{stroke:#fff}
+.a-gold span svg{stroke:#14305c}
+
+/* year cards glow in their status colour */
+.h-yr.y-NR{background:linear-gradient(160deg,color-mix(in srgb,var(--c-green) 14%,var(--paper)),var(--paper) 70%)}
+.h-yr.y-RNOR{background:linear-gradient(160deg,color-mix(in srgb,var(--c-amber) 16%,var(--paper)),var(--paper) 70%)}
+.h-yr.y-ROR{background:linear-gradient(160deg,color-mix(in srgb,var(--c-coral) 14%,var(--paper)),var(--paper) 70%)}
+.h-yr.now{background:linear-gradient(160deg,color-mix(in srgb,var(--c-gold) 22%,var(--paper)),var(--paper) 72%)}
+
+/* cards around the home and other screens pick up colour too */
+#alerts{background:linear-gradient(160deg,color-mix(in srgb,var(--c-coral) 10%,var(--paper)),var(--paper) 55%)}
+#homeNews{background:linear-gradient(160deg,color-mix(in srgb,var(--c-blue) 12%,var(--paper)),var(--paper) 55%)}
+.h-ins{background:linear-gradient(120deg,color-mix(in srgb,var(--c-gold) 16%,var(--paper)),color-mix(in srgb,var(--c-aqua) 10%,var(--paper)))}
+.sumrow .tile:nth-child(4n+1){background:linear-gradient(145deg,color-mix(in srgb,var(--c-aqua) 14%,var(--paper)),var(--paper) 70%)}
+.sumrow .tile:nth-child(4n+2){background:linear-gradient(145deg,color-mix(in srgb,var(--c-violet) 14%,var(--paper)),var(--paper) 70%)}
+.sumrow .tile:nth-child(4n+3){background:linear-gradient(145deg,color-mix(in srgb,var(--c-amber) 14%,var(--paper)),var(--paper) 70%)}
+.sumrow .tile:nth-child(4n+4){background:linear-gradient(145deg,color-mix(in srgb,var(--c-blue) 14%,var(--paper)),var(--paper) 70%)}
+.folder .fi{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--c-amber) 30%,transparent),color-mix(in srgb,var(--c-gold) 12%,transparent))}
+.hero2{box-shadow:0 22px 44px -22px rgba(14,34,70,.65),0 0 0 1px rgba(240,207,120,.25),inset 0 1px 0 rgba(255,255,255,.22)}
+
+/* menu icons in their own colours */
+.nav a svg{transition:transform .2s}
+.nav a:nth-of-type(1) svg{color:var(--c-gold)}.nav a:nth-of-type(2) svg{color:var(--c-blue)}.nav a:nth-of-type(3) svg{color:var(--c-aqua)}.nav a:nth-of-type(4) svg{color:var(--c-violet)}
+.nav a:nth-of-type(5) svg{color:var(--c-amber)}.nav a:nth-of-type(6) svg{color:var(--c-coral)}.nav a:nth-of-type(7) svg{color:var(--c-green)}.nav a:nth-of-type(8) svg{color:var(--c-blue)}
+.nav a:nth-of-type(9) svg{color:var(--c-violet)}.nav a:nth-of-type(10) svg{color:var(--c-aqua)}.nav a:nth-of-type(11) svg{color:var(--c-gold)}
+.nav a[aria-current=page] svg{color:#f3d88f}
+.sh-it:nth-child(3n+1) svg{stroke:var(--c-blue)}.sh-it:nth-child(3n+2) svg{stroke:var(--c-aqua)}.sh-it:nth-child(3n) svg{stroke:var(--c-violet)}
+
+/* hover across the whole app (mouse and trackpad); a quick press effect on touch */
+.card,.cgroup,.doc,.folder,.sumrow .tile,.h-tile,.h-act,.h-yr,.fy,.notice,.news,.hn,.sr,.sh-it,.alert,button,.btn,.nav a,table.reg tbody tr,table.sheet tbody tr,.tb-chip,.tb-btn{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background-color .2s ease,filter .2s ease}
+@media (hover:hover){
+  .h-tile:hover,.h-act:hover,.h-yr:hover,.folder:hover,.doc:hover,.sumrow .tile:hover,.fy:hover,.cgroup:hover,.notice:hover{transform:translateY(-3px);box-shadow:0 18px 34px -16px color-mix(in srgb,var(--tc,var(--c-gold)) 55%,rgba(10,25,50,.5))}
+  .h-tile:hover::after,.h-yr:hover::after,.h-act:hover::after{opacity:1}
+  .card:hover{box-shadow:0 18px 38px -18px rgba(10,25,50,.45),0 0 0 1px color-mix(in srgb,var(--c-gold) 35%,transparent)}
+  .hero2:hover{box-shadow:0 26px 50px -22px rgba(14,34,70,.75),0 0 0 1px rgba(240,207,120,.45),inset 0 1px 0 rgba(255,255,255,.22)}
+  .nav a:hover{transform:translateX(3px);box-shadow:inset 3px 0 0 var(--gold)}
+  .nav a:hover svg{transform:scale(1.12)}
+  button:hover,.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .btn-primary:hover,.syncbtn:hover{box-shadow:0 12px 24px -10px var(--gold);filter:brightness(1.05)}
+  .tb-chip:hover,.tb-btn:hover{border-color:var(--gold);box-shadow:0 8px 18px -10px var(--gold)}
+  .news:hover,.hn:hover,.alert:hover{background-color:color-mix(in srgb,var(--c-gold) 8%,transparent)}
+  .hn:hover b,.news:hover .hl{color:var(--gold)}
+  .alert:hover{transform:translateX(3px)}
+  table.reg tbody tr:hover,table.sheet tbody tr:hover td{background:color-mix(in srgb,var(--c-gold) 9%,var(--solid))}
+  .sh-it:hover{transform:translateY(-2px);border-color:var(--gold)}
+  .h-act:hover span{transform:translateY(-2px) scale(1.06)}
+  .tabbar a:hover{color:var(--ink)}
+  a.h-tile:hover b{filter:brightness(1.05)}
+}
+@media (hover:none){
+  .h-tile:active,.h-act:active,.h-yr:active,.folder:active,.doc:active,.sh-it:active,.tabbar a:active,.tabbar button:active,button:active,.btn:active,.hn:active,.news:active{transform:scale(.97)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;transform:none!important}}
