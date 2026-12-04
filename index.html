@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="googlebot" content="noindex,nofollow">
 <title>Sea Days Ledger</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#06182a">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14305c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202611121800">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css?v=202612040410">
+<link rel="stylesheet" href="glass.css?v=202612040410">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -58,13 +59,22 @@
   </aside>
 
   <main class="main" id="main">
+    <header class="topbar" id="topbar">
+      <img class="tb-logo" src="bluewave-icon.png" alt="" width="34" height="34">
+      <div class="tb-title"><h1 id="tbTitle">Good day</h1><p id="tbSub"></p></div>
+      <button type="button" class="tb-chip" id="tbSync" title="Sync now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.5H14M5.5 21v-4.5H10"/></svg><span id="tbSyncTxt">Sync</span></button>
+      <button type="button" class="tb-btn" id="searchBtn" aria-label="Search everything (Ctrl+K)" title="Search (Ctrl+K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
+      <button type="button" class="dn" id="dnToggle" role="switch" aria-checked="false" aria-label="Night mode"><span class="dn-knob"><svg viewBox="0 0 24 24" aria-hidden="true" id="dnIc"></svg></span></button>
+    </header>
     <!-- DASHBOARD -->
     <section class="view" id="v-dashboard" data-title="Dashboard">
-      <div class="vhead"><div><h1>Dashboard</h1><p class="muted">Your NRI position this financial year and your sea time at a glance.</p></div>
-        <label class="f" style="min-width:190px"><span>Charts for</span><select id="dFY"></select></label></div>
       <div id="exampleBanner" hidden></div>
-      <div class="hero"><div class="bridge" id="bridge"></div><div class="card nextstep" id="nextStep"></div></div>
-      <div class="card" id="alerts"></div>
+      <div class="hboard">
+        <div class="hmain" id="homeMain"></div>
+        <div class="hside"><div class="card" id="alerts"></div><div class="card" id="homeNews"></div></div>
+      </div>
+      <div hidden><div id="bridge"></div><div id="nextStep"></div></div>
+      <div class="sec-h"><div><h2>Charts and planning</h2><p class="small muted">Your years, ship types and ranks in detail, and a planner for your next contract.</p></div><label class="f" style="min-width:190px"><span>Charts for</span><select id="dFY"></select></label></div>
       <div class="grid2">
         <div class="card chart-card"><div class="ch"><div><h2>Years at a glance</h2><div class="small muted" id="yrsNote">Days outside India in each financial year against the NRI target.</div></div><div class="seg chartseg" id="segYears" role="group" aria-label="Chart style"><button type="button" data-m="rings" aria-pressed="false">Rings</button><button type="button" data-m="table" aria-pressed="false">Table</button></div></div><div class="chart-body" id="chRings"></div></div>
         <div class="card chart-card"><div class="ch"><div><h2>Days outside India</h2><div class="small muted">Dashed line = days needed for NRI.</div></div><div class="seg chartseg" id="segOutside" role="group" aria-label="Chart style"><button type="button" data-m="bars" aria-pressed="false">Bars</button><button type="button" data-m="line" aria-pressed="false">Line</button><button type="button" data-m="table" aria-pressed="false">Table</button></div></div><div class="bars-wrap" id="chBars"></div></div>
@@ -391,6 +401,20 @@
       <p class="small muted" style="max-width:90ch">Sea Days Ledger applies the published day-count rules to the dates you enter. Keep your CDC, passport stamps, joining letters and wage slips as proof, and confirm your status with a chartered accountant before filing your return. Your data is private: it stays on your devices and in your own account, and no one else can see it.</p>
     </section>
   </main>
+  <nav class="tabbar" id="tabbar" aria-label="Main tabs">
+    <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Home</span></a>
+    <a href="#ships" data-tab="ships"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5h18l-2.5 4.5h-13z"/><path d="M6 15.5V10h12v5.5"/><path d="M10 10V6h4v4"/><path d="M12 3v3"/></svg><span>Sea</span></a>
+    <a href="#bank" data-tab="bank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg><span>Docs</span><b class="tbadge" id="tabDocs" hidden></b></a>
+    <a href="#news" data-tab="news"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="14" height="15" rx="2.5"/><path d="M17.5 8.5h3v9a2 2 0 0 1-2 2h-1M7 9h7M7 12.5h7M7 16h4"/></svg><span>News</span><b class="tbadge" id="tabNews" hidden></b></a>
+    <button type="button" data-tab="more" id="moreBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span>More</span><b class="tbadge" id="tabMore" hidden></b></button>
+  </nav>
+  <button type="button" class="fab" id="fab" aria-label="Add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div class="sheet-bg" id="bsheetBg" hidden></div>
+  <div class="sheet" id="bsheet" role="dialog" aria-modal="true" aria-labelledby="bsheetTitle" hidden><div class="sheet-grip"></div><h2 id="bsheetTitle"></h2><div id="bsheetBody"></div></div>
+  <div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search" hidden>
+    <div class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="searchQ" placeholder="Search ships, certificates, documents, news…" autocomplete="off" aria-label="Search everything"><button type="button" class="btn-sm" id="searchClose">Close</button></div>
+    <div class="search-res" id="searchRes"></div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script>
@@ -408,6 +432,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202611121800"></script>
+<script src="app.js?v=202612040410"></script>
 </body>
 </html>

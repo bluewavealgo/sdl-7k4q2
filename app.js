@@ -196,6 +196,7 @@ function show(v){
   if(v==="sheet")renderSheet();
   if(v==="news"){newsPrevSeen=+(lsGet("sdlNewsSeen")||0);lsSet("sdlNewsSeen",String(Date.now()));renderNews();}
   if(v==="account")renderAccount();
+  topbarTitle();tabSync();
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",()=>{const to=location.hash.slice(1);if(VIEW==="complete"&&to!=="complete"&&cdDirty.size){if(!okToLeave()){history.replaceState(null,"","#complete");return;}cdDirty.clear();}show(to);});
@@ -231,37 +232,7 @@ function render(){
 /* ---------- dashboard ---------- */
 function arcH(cx,cy,R,a0,a1){const p=a=>[cx+R*Math.cos(a),cy-R*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;}
 function renderDashboard(){
-  const f=fyOf(TODAY),r=C.res[f];
-  if(r){
-    const need=r.need,out=r.outside,more=Math.max(0,need-out),allow=Math.max(0,181-r.indiaToDate),st=r.status||"UNK";
-    const A=v=>Math.PI*(1-Math.min(v,r.days)/r.days),cx=150,cy=140,R=110,ang=A(out),tA=A(need);
-    const valCol=out>=need?"#55d69d":(out>=need-20?"#ffc23d":"#ff6b5c"),stCol={NR:"#55d69d",RNOR:"#ffc23d",ROR:"#ff6b5c",UNK:"#9fc3d4"}[st];
-    const tx=(rr)=>(cx+rr*Math.cos(tA)).toFixed(1),ty=(rr)=>(cy-rr*Math.sin(tA)).toFixed(1);
-    const zA=(cx+R*Math.cos(tA)).toFixed(1),zB=(cy-R*Math.sin(tA)).toFixed(1);
-    $("bridge").innerHTML=`<div><div class="eyebrow">This year · FY ${fyLabel(f)} · day ${r.elapsed} of ${r.days}</div><div class="big-status" style="color:${stCol}">${st==="UNK"?"—":st}</div><div class="small" style="color:#cfe2ee">${esc(statusName(st))}${r.outPlan?" · includes planned dates":""}</div></div>
-    <div class="dialwrap">
-    <svg class="dial" viewBox="0 -18 300 193" role="img" aria-label="${out} days outside India this financial year, ${need} needed">
-      <path d="${arcH(cx,cy,R,Math.PI,tA)}" stroke="#ff6b5c" stroke-opacity=".35" stroke-width="22" fill="none"/>
-      <path d="${arcH(cx,cy,R,tA,0)}" stroke="#55d69d" stroke-opacity=".35" stroke-width="22" fill="none"/>
-      ${out>0?`<path d="${arcH(cx,cy,R,Math.PI,ang)}" stroke="${valCol}" stroke-width="22" fill="none"/>`:""}
-      <line x1="${tx(R+14)}" y1="${ty(R+14)}" x2="${tx(R-14)}" y2="${ty(R-14)}" stroke="#ffffff" stroke-width="3"/>
-      <g transform="translate(${tx(R+28)},${ty(R+28)})"><rect x="-17" y="-10" width="34" height="18" rx="9" fill="#ffffff"/><text x="0" y="3.5" fill="#06182a" font-size="11" font-weight="700" text-anchor="middle">${need}</text></g>
-      <circle cx="${(cx+R*Math.cos(ang)).toFixed(1)}" cy="${(cy-R*Math.sin(ang)).toFixed(1)}" r="10" fill="#ffffff" stroke="${valCol}" stroke-width="4"/>
-      <circle cx="${cx}" cy="${cy-6}" r="58" fill="#0b2236" stroke="#ffffff22"/>
-      <text x="${cx}" y="${cy-14}" fill="${valCol}" font-size="40" text-anchor="middle" font-weight="600">${out}</text>
-      <text x="${cx}" y="${cy+4}" fill="#e6f1f7" font-size="10" text-anchor="middle" letter-spacing="1">DAYS OUTSIDE</text>
-      <text x="${cx}" y="${cy+18}" fill="#9fc3d4" font-size="10" text-anchor="middle">of ${need} needed</text>
-      <text x="${cx-R}" y="${cy+30}" fill="#e6f1f7" font-size="12" text-anchor="middle" font-weight="600">0</text><text x="${cx+R}" y="${cy+30}" fill="#e6f1f7" font-size="12" text-anchor="middle" font-weight="600">${r.days}</text>
-    </svg>
-    <div class="zone-legend"><span class="z-red">● Below ${need}: resident risk</span><span class="z-green">● ${need} or more: NRI safe</span></div>
-    </div>
-    <div class="kvs"><div class="kv"><b>${need}</b><span>days outside needed</span></div><div class="kv"><b>${more}</b><span>more days outside to go</span></div><div class="kv"><b>${allow}</b><span>more India days allowed</span></div></div>`;
-    const total=S.contracts.reduce((a,c)=>a+shipDaysIn(c,null),0),prop=S.contracts.reduce((a,c)=>a+(+c.propellingDays||0),0),ships=new Set(S.contracts.map(c=>c.imo||c.vessel)).size;
-    const msg=more>0?`Stay outside India for <b>${more} more day${more===1?"":"s"}</b> before 31 March ${f+1} to stay NRI this year.`:`You have <b>${out} days</b> outside India this year, ${out-need} more than the ${need} needed. You're on track to stay NRI.`;
-    $("nextStep").innerHTML=`<div class="eyebrow">What this means</div><p class="msg">${msg}</p>${passNote(f,true)}
-      <div class="tiles"><div class="tile"><b>${yrs(total)} yrs</b><span>${nf(total)} days at sea · ${approx(total)}</span></div><div class="tile"><b>${S.contracts.length}</b><span>contracts on ${ships} ship${ships===1?"":"s"}</span></div><div class="tile"><b>${nf(prop)||"—"}</b><span>propelling days</span></div><div class="tile"><b>${C.order.filter(x=>C.res[x].status==="NR").length}/${C.order.filter(x=>C.res[x].india!=null).length}</b><span>years as NRI</span></div></div>
-      <div class="actions"><a class="btn btn-sm" href="#years">See every year</a><a class="btn btn-sm" href="#ships">Sea service</a></div>`;
-  }
+  renderHome();
   renderAlerts();renderRings();renderBars();renderDonuts();renderTimeline();
 }
 const P=(cx,cy,r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];
@@ -605,7 +576,7 @@ function card(n,seen){const d=dn(n.date),dd=d!=null?new Date(d*DAY):null,safe=/^
   </div><button type="button" class="star" data-star="${esc(k)}" aria-pressed="${st}" aria-label="${st?"Remove from saved":"Save for later"}" title="${st?"Remove from saved":"Save for later"}">${st?"★":"☆"}</button></div>`;}
 let NDAYS={};
 function renderNews(){
-  renderNewsBadge();
+  renderNewsBadge();if(VIEW==="dashboard")renderHomeNews();
   const all=NEWS.items||[],seen=newsPrevSeen,nSaved=Object.keys(SAVED).length;
   $("newsSecs").innerHTML=SECS.map(([k,l])=>{const c=all.filter(n=>secOf(n)===k).length,nn=newsNewCount(k);return `<a href="#news" data-sec="${k}" ${k===newsSec?'aria-current="page"':""}>${l} <small>${c}</small>${nn?`<b class="badge">${nn>99?"99+":nn}</b>`:""}</a>`;}).join("");
   const tops=SEC_TOPICS[newsSec]||[],present=new Set(all.filter(n=>secOf(n)===newsSec).map(n=>n.topic));if(newsTopic!=="All"&&!present.has(newsTopic))newsTopic="All";
@@ -957,7 +928,7 @@ function leaveByInfo(){
 }
 function renderAlerts(){
   const items=[];
-  if(S.example){$("alerts").innerHTML=`<div class="alerts-h"><h2>Things to check</h2></div><div class="alert info"><span class="ai">i</span><p>Upload your seafarer profile to replace the example voyages with your own.</p><a class="btn btn-sm" href="#upload">Upload</a></div>`;return;}
+  if(S.example){$("alerts").innerHTML=`<div class="alerts-h"><h2>Needs attention</h2></div><div class="alert info"><span class="ai">i</span><p>Upload your seafarer profile to replace the example voyages with your own.</p><a class="btn btn-sm" href="#upload">Upload</a></div>`;return;}
   const lb=leaveByInfo();if(lb)items.push({k:lb.kind,t:lb.text,a:["#years","Year results"]});
   const miss=S.contracts.filter(c=>passIssue(c)==="missing").length,est=S.contracts.filter(c=>passIssue(c)==="estimated").length;
   if(miss)items.push({k:"warn",t:`${miss} contract${miss===1?" has":"s have"} no passport dates. NRI days are estimated from CDC dates until you add them.`,a:["#complete","Pending details"]});
@@ -966,7 +937,7 @@ function renderAlerts(){
   const ca=certAttention();if(ca.expired)items.push({k:"bad",t:`${ca.expired} important certificate${ca.expired===1?" has":"s have"} expired.`,a:["#certs","Certificates"]});
   if(ca.soon)items.push({k:"warn",t:`${ca.soon} important certificate${ca.soon===1?" expires":"s expire"} within 6 months.`,a:["#certs","Certificates"]});
   const last=+(lsGet("sdlSynced")||0);if((+S.updatedAt||0)>last)items.push({k:"info",t:savedUser()?"You have changes that aren't in your account yet. Press Sync when you're online.":"Your data is only on this device. Create an account and press Sync to keep it safe.",a:savedUser()?null:["#account","Account"]});
-  $("alerts").innerHTML=`<div class="alerts-h"><h2>Things to check</h2><span class="small muted">${items.filter(i=>i.k!=="ok").length||"All clear"}${items.filter(i=>i.k!=="ok").length?" to look at":""}</span></div>`+(items.length?items.map(i=>`<div class="alert ${i.k}"><span class="ai">${i.k==="ok"?"✓":i.k==="bad"?"!":i.k==="warn"?"!":"i"}</span><p>${i.t}</p>${i.a?`<a class="btn btn-sm" href="${i.a[0]}">${i.a[1]}</a>`:"<span></span>"}</div>`).join(""):`<div class="alert ok"><span class="ai">✓</span><p>Nothing needs your attention right now.</p><span></span></div>`);
+  $("alerts").innerHTML=`<div class="alerts-h"><h2>Needs attention</h2><span class="small muted">${items.filter(i=>i.k!=="ok").length||"All clear"}${items.filter(i=>i.k!=="ok").length?" to look at":""}</span></div>`+(items.length?items.map(i=>`<div class="alert ${i.k}"><span class="ai">${i.k==="ok"?"✓":i.k==="bad"?"!":i.k==="warn"?"!":"i"}</span><p>${i.t}</p>${i.a?`<a class="btn btn-sm" href="${i.a[0]}">${i.a[1]}</a>`:"<span></span>"}</div>`).join(""):`<div class="alert ok"><span class="ai">✓</span><p>Nothing needs your attention right now.</p><span></span></div>`);
 }
 
 /* ======================= timeline ======================= */
@@ -1636,6 +1607,151 @@ function takeCarry(){
   history.replaceState(null,"",location.pathname+"#dashboard");return false;
 }
 
+/* ======================= Ocean Glass: home, top bar, phone tabs, sheets, search ======================= */
+const SV=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const ICO={ship:'<path d="M3 15.5h18l-2.5 4.5h-13z"/><path d="M6 15.5V10h12v5.5"/><path d="M10 10V6h4v4"/><path d="M12 3v3"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  cert:'<circle cx="12" cy="9" r="5"/><path d="m9 13.5-1.5 7 4.5-2.5 4.5 2.5-1.5-7"/>',docs:'<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/>',
+  sync:'<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1"/><path d="M18.5 3v4.5H14M5.5 21v-4.5H10"/>',report:'<path d="M7 3.5h7l4.5 4.5v12.5h-11.5z"/><path d="M14 3.5V8h4.5M9.5 13h6M9.5 16.5h4"/>',
+  spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',years:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',pend:'<path d="M9 11l2 2 4-4"/><rect x="3.5" y="3.5" width="17" height="17" rx="3"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',lock:'<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',plan:'<path d="M4 18l5-5 4 4 7-8"/><path d="M15 9h5v5"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
+const WD=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MONF=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function greetName(){const n=String((S.settings&&S.settings.reportName)||"").trim().split(/\s+/)[0];return n?", "+n:"";}
+function topbarTitle(){const v=VIEW,now=new Date();
+  if(v==="dashboard"){const h=now.getHours(),f=fyOf(TODAY),r=C&&C.res[f];$("tbTitle").textContent=(h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":"Good evening")+greetName();
+    $("tbSub").textContent=`${WD[now.getDay()]}, ${now.getDate()} ${MONF[now.getMonth()]} ${now.getFullYear()} · FY ${fyLabel(f)}${r?", day "+r.elapsed:""}`;}
+  else{$("tbTitle").textContent=/^Document bank/.test($("v-"+v).dataset.title||"")?"Document bank":($("v-"+v).dataset.title||"");$("tbSub").textContent="";}}
+function syncChip(){const last=+(lsGet("sdlSynced")||0),due=(+S.updatedAt||0)>last,el=$("tbSync");el.classList.toggle("spin",syncing);
+  if(syncing){$("tbSyncTxt").textContent="Syncing…";el.className="tb-chip spin";return;}
+  if(!last){el.className="tb-chip due";$("tbSyncTxt").textContent="Not synced";return;}
+  const d=Math.floor((Date.now()-last)/DAY);el.className="tb-chip "+(due?"due":"ok");$("tbSyncTxt").textContent=due?"Sync due":(d<1?"Synced today":d===1?"Synced yesterday":`Synced ${d} days ago`);}
+$("tbSync").addEventListener("click",()=>$("syncBtn").click());
+new MutationObserver(syncChip).observe($("syncBtn"),{attributes:true,attributeFilter:["class"]});
+
+/* ---------- home ---------- */
+function currentContract(){const now=TODAY,cs=S.contracts.filter(c=>dn(c.on)!=null);
+  const cur=cs.find(c=>dn(c.on)<=now&&(!c.off||dn(c.off)>=now));if(cur)return {k:"now",c:cur};
+  const next=cs.filter(c=>dn(c.on)>now).sort((a,b)=>dn(a.on)-dn(b.on))[0];if(next)return {k:"next",c:next};
+  const last=cs.filter(c=>c.off).sort((a,b)=>dn(b.off)-dn(a.off))[0];return last?{k:"last",c:last}:null;}
+function nextExpiry(){const list=[];(S.certs||[]).forEach(c=>{if(!c.expires||c.hidden||!isKeyCert(c))return;const s=certStatus(c);if(s==="replaced"||s==="original")return;list.push({n:c.name,e:dn(c.expires)});});
+  (S.docs||[]).forEach(d=>{if(!d.cert&&d.expires)list.push({n:d.name,e:dn(d.expires)});});
+  const expired=list.filter(x=>x.e<TODAY),up=list.filter(x=>x.e>=TODAY).sort((a,b)=>a.e-b.e);return {expired,next:up[0]||null};}
+function renderHome(){
+  const f=fyOf(TODAY),r=C.res[f],out=r?r.outside:0,need=r?r.need:182,st=r?(r.status||"UNK"):"UNK",more=Math.max(0,need-out),todayOut=r&&r.cells&&r.cells[TODAY-r.s]==="o";
+  const pct=Math.min(100,Math.round(out/need*100)),C2=2*Math.PI*50;
+  const head=!r?"Add your first contract":more>0?`${more} day${more===1?"":"s"} to go`:out-need>0?`${out-need} days to spare`:"Target reached";
+  const stTxt={NR:"NRI on track",RNOR:"RNOR this year",ROR:"Resident this year",UNK:"Not enough data"}[st]||st;
+  let leave="";if(r){if(!more)leave=`You have <b>${out} days</b> outside India this year. NRI is safe for FY ${fyLabel(f)}.`;
+    else if(todayOut){const d=TODAY+more;leave=d<=fyEnd(f)?`Onboard now: you pass ${need} on <b>${fmt(d)}</b> if you stay at sea.`:`Even staying at sea you can't reach ${need} days this year.`;}
+    else{const lb=leaveByInfo();leave=lb?lb.text:"";}}
+  const sea=r?(r.outToDate!=null?r.outToDate:out):0,ind=r?(r.indiaToDate||0):0,ahead=r?Math.max(0,r.days-r.elapsed):0,tot=r?r.days:365;
+  const hero=`<div class="hero2"><div><span class="h-st ${st}"><i></i>${esc(stTxt)}</span><h2>${esc(head)}</h2><p class="sub">FY ${fyLabel(f)} · ${r&&fyPassIssues(f).missing?"some days counted from CDC dates":"counted from passport dates"}</p>
+      <div class="h-kv"><div class="g"><b>${out}</b><span>days outside</span></div><div><b>${need}</b><span>needed</span></div><div><b>${r?Math.max(0,181-r.indiaToDate):"—"}</b><span>India days left</span></div></div>
+      ${leave?`<div class="h-leave">${SV(ICO.cal)}<span>${leave}</span></div>`:""}</div>
+    <div class="h-ring" role="img" aria-label="${out} of ${need} days outside India"><svg viewBox="0 0 120 120"><defs><linearGradient id="hgold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6dc92"/><stop offset="1" stop-color="#c9a045"/></linearGradient></defs>
+      <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="11"/><circle id="hArc" cx="60" cy="60" r="50" fill="none" stroke="url(#hgold)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${C2.toFixed(2)}" stroke-dashoffset="${C2.toFixed(2)}" style="transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)"/></svg>
+      <div class="c"><div><b>${pct}%</b><span>of ${need} days</span></div></div></div>
+    ${r?`<div class="h-bar"><div class="yb"><i style="width:${sea/tot*100}%;background:linear-gradient(90deg,#c9a045,#f3d88f)"></i><i style="width:${ind/tot*100}%;background:#7aa7e6"></i><i style="width:${Math.max(0,out-sea)/tot*100}%;background:repeating-linear-gradient(135deg,rgba(243,216,143,.55) 0 4px,rgba(243,216,143,.2) 4px 8px)"></i></div><div class="h-lg"><span style="--c:#e2bf63">Outside so far ${sea} d</span><span style="--c:#7aa7e6">In India ${ind} d</span>${out>sea?`<span style="--c:rgba(243,216,143,.55)">Planned outside ${out-sea} d</span>`:""}<span style="--c:rgba(255,255,255,.3)">Rest of year ${ahead} d</span></div></div>`:""}</div>`;
+  /* smart tips, worked out on this device */
+  const tips=[];const ex=nextExpiry();
+  if(r&&more>0&&todayOut){const d=TODAY+more;if(d<=fyEnd(f))tips.push(`At your current pace you reach <b>${need} days on ${fmt(d)}</b>, with ${fyEnd(f)-d} days to spare before 31 March.`);}
+  else if(r&&!more)tips.push(`You're <b>${out-need} days</b> past the ${need}-day target this year.`);
+  if(ex.expired.length)tips.push(`<b>${ex.expired.length} certificate${ex.expired.length>1?"s have":" has"} expired</b>. Plan the refresher before your next contract.`);
+  else if(ex.next&&ex.next.e-TODAY<=183)tips.push(`Your <b>${esc(ex.next.n)}</b> expires <b>${relDays(ex.next.e)}</b>. Book it before your next leave ends.`);
+  const last=+(lsGet("sdlSynced")||0);if(last&&Date.now()-last>5*DAY)tips.push(`You haven't synced for <b>${Math.floor((Date.now()-last)/DAY)} days</b>. Press Sync when you have internet.`);
+  const ins=tips.length?`<div class="card h-ins">${SV(ICO.spark)}<div>${tips.slice(0,2).map(t=>`<p>${t}</p>`).join("")}</div></div>`:"";
+  /* tiles */
+  const total=S.contracts.reduce((a,c)=>a+shipDaysIn(c,null),0),cc=currentContract();let ct="";
+  if(cc&&cc.k==="now"){const on=dn(cc.c.on),off=cc.c.off?dn(cc.c.off):null,day=TODAY-on+1,len=off?off-on+1:null;
+    ct=`<a class="h-tile" href="#ships"><span class="lab">${SV(ICO.ship)}${esc(cc.c.vessel)}</span><b>Day ${day}</b>${len?`<div class="mbar"><i style="width:${Math.min(100,day/len*100)}%"></i></div>`:""}<small>${len?`of ${len}`:"onboard"}${cc.c.rank?" · "+esc(cc.c.rank):""}</small></a>`;}
+  else if(cc&&cc.k==="next")ct=`<a class="h-tile" href="#ships"><span class="lab">${SV(ICO.ship)}Next contract</span><b>${dn(cc.c.on)-TODAY} days</b><small>${esc(cc.c.vessel)} · from ${fmt(dn(cc.c.on))}</small></a>`;
+  else if(cc)ct=`<a class="h-tile" href="#ships"><span class="lab">${SV(ICO.ship)}Home since</span><b>${TODAY-dn(cc.c.off)} days</b><small>${esc(cc.c.vessel)} · off ${fmt(dn(cc.c.off))}</small></a>`;
+  else ct=`<a class="h-tile" href="#ships"><span class="lab">${SV(ICO.ship)}Contracts</span><b>None yet</b><small>Add your first contract</small></a>`;
+  const et=ex.expired.length?`<a class="h-tile bad" href="#certs"><span class="lab">${SV(ICO.cert)}Certificates</span><b>${ex.expired.length} expired</b><small>${ex.next?`Next: ${esc(ex.next.n)} ${relDays(ex.next.e)}`:"Renew them before sailing"}</small></a>`
+    :ex.next?`<a class="h-tile ${ex.next.e-TODAY<=183?"warn":"ok"}" href="#certs"><span class="lab">${SV(ICO.cert)}Next expiry</span><b>${ex.next.e-TODAY} days</b><small>${esc(ex.next.n)} · ${fmt(ex.next.e)}</small></a>`
+    :`<a class="h-tile" href="#certs"><span class="lab">${SV(ICO.cert)}Certificates</span><b>${(S.certs||[]).length}</b><small>Upload your profile to fill them in</small></a>`;
+  const docs=S.example?[]:(S.docs||[]),wait=docs.filter(d=>!d.chunks).length;
+  const tiles=`<div class="h-tiles"><a class="h-tile" href="#ships"><span class="lab">${SV(ICO.ship)}Total sea time</span><b>${yrs(total)} yrs</b><small>${nf(total)} days · ${S.contracts.length} contract${S.contracts.length===1?"":"s"}</small></a>${ct}${et}
+    <a class="h-tile" href="#docs"><span class="lab">${SV(ICO.docs)}Document bank</span><b>${docs.length} file${docs.length===1?"":"s"}</b><small>${savedUser()?(wait?`${wait} waiting to sync`:"All in your account"):"On this device"}</small></a></div>`;
+  const acts=`<div class="h-acts"><button type="button" class="h-act" data-h="add"><span>${SV(ICO.plus)}</span>Add contract</button><button type="button" class="h-act" data-h="scan"><span>${SV(ICO.scan)}</span>Scan document</button><button type="button" class="h-act" data-h="sync"><span>${SV(ICO.sync)}</span>Sync</button><button type="button" class="h-act" data-h="report" data-f="${f}"><span>${SV(ICO.report)}</span>CA report</button></div>`;
+  const fys=C.order.filter(y=>C.res[y].india!=null).slice(-6);
+  const years=fys.length?`<div class="h-h"><h2>Your years</h2><a href="#years">All years</a></div><div class="h-years">${fys.map(y=>{const q=C.res[y],o=q.inData?q.outside:q.days-q.india,now=y===f,cl=now?"p-now":{NR:"NR",RNOR:"RNOR",ROR:"ROR"}[q.status]||"UNK";
+    return `<a class="h-yr ${now?"now":""}" href="#years"><span class="y">FY ${fyLabel(y)}</span><b>${o} d</b><span class="pill ${now?"":q.status}" ${now?'style="background:var(--goldsoft);color:var(--gold)"':""}>${now?(q.status==="NR"?"On track":"This year"):q.status}</span><div class="mbar"><i style="width:${Math.min(100,o/q.need*100)}%"></i></div></a>`;}).join("")}</div>`:"";
+  $("homeMain").innerHTML=hero+ins+tiles+`<div class="h-h"><h2>Quick actions</h2></div>`+acts+years;
+  requestAnimationFrame(()=>setTimeout(()=>{const a=$("hArc");if(a)a.style.strokeDashoffset=String(C2*(1-pct/100));},60));
+  const ys=document.querySelector(".h-years");if(ys)ys.scrollLeft=ys.scrollWidth;
+  renderHomeNews();topbarTitle();syncChip();
+}
+$("homeMain").addEventListener("click",e=>{const b=e.target.closest("[data-h]");if(!b)return;const k=b.dataset.h;
+  if(k==="add"){location.hash="#ships";setTimeout(()=>openForm(null),60);}
+  if(k==="scan"){show("docs");history.replaceState(null,"","#docs");$("docFile").click();}
+  if(k==="sync")$("syncBtn").click();
+  if(k==="report")makeReport(+b.dataset.f);});
+const SECL={maritime:"SEA",india:"IND",markets:"MKT",tech:"TECH"};
+function renderHomeNews(){const el=$("homeNews");if(!el)return;const items=(typeof NEWS!=="undefined"&&NEWS.items)||[];
+  if(!items.length){el.innerHTML=`<h2>Latest news</h2><p class="small muted">Press Sync while online to load maritime, India, market and tech news.</p>`;return;}
+  const seen=+(lsGet("sdlNewsSeen")||0),nn=items.filter(n=>(+n.addedAt||0)>seen).length,top=items.slice().sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,4),m=NEWS.market;
+  const mv=(k,x)=>x?`<span><b>${k}</b> ${x.v!=null?(x.approx?"≈ ":"")+Number(x.v).toLocaleString("en-IN",{maximumFractionDigits:2}):""} ${(x.pct||x.ch)?`<span style="color:${(x.pct||x.ch)>0?"var(--ok)":"var(--bad)"};font-weight:700">${(x.pct||x.ch)>0?"▲":"▼"} ${x.pct!=null?Math.abs(x.pct)+"%":Math.abs(x.ch)+" pts"}</span>`:""}</span>`:"";
+  el.innerHTML=`<h2>Latest news <small>${nn?nn+" new":""}</small></h2>${m&&(m.sensex||m.nifty)?`<div class="hn-mk"><span>Market close</span>${mv("Sensex",m.sensex)}${mv("Nifty",m.nifty)}</div>`:""}
+    ${top.map(n=>`<a class="hn" href="#news" data-sec="${esc(secOf(n))}"><span class="sec">${SECL[secOf(n)]||"NEWS"}</span><b>${esc(n.title)}${n.price?`<span class="price">${esc(n.price)}</span>`:""}</b><small>${esc(n.source||"")} · ${esc(relDate(n.date))}</small></a>`).join("")}`;}
+$("homeNews").addEventListener("click",e=>{const a=e.target.closest("[data-sec]");if(a){newsSec=a.dataset.sec;lsSet("sdlNewsSec",newsSec);newsTopic="All";}});
+
+/* ---------- day / night switch ---------- */
+function dnSync(){const t=document.documentElement.getAttribute("data-theme")||(mq.matches?"dark":"light"),dark=t==="dark";$("dnToggle").setAttribute("aria-checked",String(dark));$("dnIc").innerHTML=dark?ICO.moon:ICO.sun;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#1a3563":"#f3efe5";}
+$("dnToggle").addEventListener("click",()=>{const cur=document.documentElement.getAttribute("data-theme")||(mq.matches?"dark":"light");lsSet("sdlTheme",cur==="dark"?"light":"dark");applyTheme();dnSync();});
+new MutationObserver(dnSync).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* ---------- phone tabs, + button and sheets ---------- */
+function tabSync(){const v=VIEW,k=v==="dashboard"?"dashboard":v==="ships"?"ships":BANK.includes(v)?"bank":v==="news"?"news":"more";
+  $("tabbar").querySelectorAll("[data-tab]").forEach(a=>{if(a.dataset.tab===k)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+  const b=id=>{const x=$(id);return x&&!x.hidden?(+x.textContent||0):0;};
+  const set=(id,n)=>{$(id).hidden=!n;$(id).textContent=n>99?"99+":n;};
+  set("tabDocs",b("bankBadge"));set("tabNews",b("newsBadge"));set("tabMore",b("cdBadge")+b("noticeBadge"));}
+new MutationObserver(tabSync).observe(document.querySelector(".nav"),{subtree:true,attributes:true,childList:true,characterData:true});
+function openSheet(title,html){$("bsheetTitle").textContent=title;$("bsheetBody").innerHTML=html;$("bsheet").hidden=false;$("bsheetBg").hidden=false;const f=$("bsheet").querySelector("a,button");if(f)f.focus({preventScroll:true});}
+function closeSheet(){$("bsheet").hidden=true;$("bsheetBg").hidden=true;}
+$("bsheetBg").addEventListener("click",closeSheet);
+const shIt=(href,ic,l,badge,act)=>`<${href?`a href="${href}"`:`button type="button" data-sa="${act}"`} class="sh-it">${SV(ICO[ic])}${l}${badge?`<b class="tbadge">${badge}</b>`:""}</${href?"a":"button"}>`;
+$("moreBtn").addEventListener("click",()=>{const b=id=>{const x=$(id);return x&&!x.hidden?x.textContent:"";};
+  openSheet("More",`<div class="sh-grid">${shIt("#years","years","Year results")}${shIt("#complete","pend","Pending details",b("cdBadge"))}${shIt("#upload","upload","Upload profile")}${shIt("#notices","bell","Notices",b("noticeBadge"))}${shIt("#account","user","Account")}${shIt("#help","help","How it works")}${shIt("#about","info","About us")}${shIt("","plan","Plan next contract",0,"plan")}${shIt("","lock","Lock now",0,"lock")}</div>
+    <div class="sh-row"><button type="button" class="btn-primary" data-sa="sync">${SV(ICO.sync).replace("<svg",'<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2"')} Sync now</button></div><p class="small muted" style="text-align:center;margin-top:10px">${esc($("railVer").textContent)}</p>`);});
+$("fab").addEventListener("click",()=>openSheet("Add",`<div class="sh-grid">${shIt("","plus","Contract",0,"add")}${shIt("","scan","Scan or photo",0,"scan")}${shIt("","cert","Certificate scan",0,"cert")}${shIt("","upload","Seafarer profile",0,"profile")}${shIt("","plan","Plan a contract",0,"plan")}${shIt("","report","CA report",0,"report")}</div>`));
+$("bsheet").addEventListener("click",e=>{const a=e.target.closest("a,[data-sa]");if(!a)return;closeSheet();const k=a.dataset&&a.dataset.sa;if(!k)return;
+  if(k==="sync")$("syncBtn").click();if(k==="lock")lockNow();
+  if(k==="add"){location.hash="#ships";setTimeout(()=>openForm(null),60);}
+  if(k==="scan"){show("docs");history.replaceState(null,"","#docs");$("docFile").click();}
+  if(k==="cert"){location.hash="#certs";}if(k==="profile"){location.hash="#upload";}
+  if(k==="report")makeReport(fyOf(TODAY));
+  if(k==="plan"){location.hash="#dashboard";setTimeout(()=>{$("planner").scrollIntoView({behavior:reduced()?"auto":"smooth",block:"start"});$("pLeft").focus({preventScroll:true});},120);}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("bsheet").hidden)closeSheet();if(!$("search").hidden)closeSearch();}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"&&!document.body.classList.contains("locked")){e.preventDefault();openSearch();}});
+
+/* ---------- one search for everything ---------- */
+let SIDX=[];
+function buildIndex(){SIDX=[];
+  S.contracts.forEach(c=>SIDX.push({g:"Sea service",k:"SHIP",t:c.vessel,s:[c.rank,c.company,c.on?fmt(dn(c.on))+" → "+(c.off?fmt(dn(c.off)):"onboard"):""].filter(Boolean).join(" · "),q:[c.vessel,c.imo,c.rank,c.company,c.type].join(" "),go:()=>{location.hash="#ships";setTimeout(()=>openForm(c),60);}}));
+  C.order.forEach(f=>{const r=C.res[f];if(r.india==null)return;SIDX.push({g:"Years",k:"FY",t:"FY "+fyLabel(f),s:`${r.inData?r.outside:r.days-r.india} days outside · ${r.status}`,q:"fy "+fyLabel(f)+" "+f+" "+(f+1),go:()=>{location.hash="#years";}});});
+  (S.certs||[]).filter(c=>!c.hidden).forEach(c=>SIDX.push({g:"Certificates",k:"CERT",t:c.name,s:[c.number,c.expires?"expires "+fmt(dn(c.expires)):""].filter(Boolean).join(" · "),q:[c.name,c.number,c.issuer].join(" "),go:()=>{location.hash="#certs";setTimeout(()=>{$("certQ").value=c.name;renderCerts();},60);}}));
+  (S.example?[]:(S.docs||[])).forEach(d=>SIDX.push({g:"Documents",k:"DOC",t:d.name,s:[d.cat,typeof fPathName==="function"?fPathName(d.folder):""].filter(Boolean).join(" · "),q:[d.name,d.cat,d.notes,d.number].join(" "),go:()=>{location.hash="#docs";setTimeout(()=>openDoc(d),80);}}));
+  ((typeof NEWS!=="undefined"&&NEWS.items)||[]).forEach(n=>SIDX.push({g:"News",k:SECL[secOf(n)]||"NEWS",t:n.title,s:[n.source,relDate(n.date)].filter(Boolean).join(" · "),q:n.title+" "+(n.points||[]).join(" "),go:()=>{newsSec=secOf(n);lsSet("sdlNewsSec",newsSec);newsTopic="All";location.hash="#news";setTimeout(()=>{$("newsSearch").value=n.title.slice(0,40);renderNews();},80);}}));}
+function openSearch(){buildIndex();$("search").hidden=false;$("searchQ").value="";$("searchRes").innerHTML="";setTimeout(()=>$("searchQ").focus(),30);}
+function closeSearch(){$("search").hidden=true;}
+let SRES=[];
+$("searchQ").addEventListener("input",()=>{const q=$("searchQ").value.trim().toLowerCase();if(!q){$("searchRes").innerHTML="";return;}
+  const words=q.split(/\s+/);SRES=SIDX.filter(x=>{const t=(x.t+" "+x.q+" "+x.s).toLowerCase();return words.every(w=>t.includes(w));});
+  const groups=["Sea service","Years","Certificates","Documents","News"];let html="",i=0;
+  groups.forEach(g=>{const l=SRES.filter(x=>x.g===g).slice(0,g==="News"?8:12);if(!l.length)return;html+=`<div class="sr-g">${g}</div>`+l.map(x=>`<button type="button" class="sr" data-i="${SRES.indexOf(x)}"><span class="k">${esc(x.k)}</span><span><b>${esc(x.t)}</b><small>${esc(x.s||"")}</small></span></button>`).join("");});
+  $("searchRes").innerHTML=html||`<div class="sr-none">Nothing found for "${esc(q)}".</div>`;});
+$("searchQ").addEventListener("keydown",e=>{if(e.key==="Enter"){const f=$("searchRes").querySelector(".sr");if(f)f.click();}});
+$("searchRes").addEventListener("click",e=>{const b=e.target.closest(".sr");if(!b)return;const x=SRES[+b.dataset.i];closeSearch();if(x)x.go();});
+$("searchBtn").addEventListener("click",openSearch);$("searchClose").addEventListener("click",closeSearch);
+$("search").addEventListener("click",e=>{if(e.target===$("search"))closeSearch();});
+setInterval(()=>{if(UNLOCKED)syncChip();},60000);
+
 /* ======================= privacy: lock screen and encryption ======================= */
 /* One random master key encrypts the ledger and every document. It is stored only in wrapped (encrypted) form:
    by the passphrase and by the recovery key in the account (so a new device can be set up), and by the PIN
@@ -1871,6 +1987,6 @@ S=JSON.parse(JSON.stringify(EXAMPLE)); /* placeholder until unlocked; nothing is
 applyTheme();
 if(APP_V){const t="Version "+APP_V.slice(0,8)+"."+APP_V.slice(8);if($("appVer"))$("appVer").textContent="App "+t;if($("railVer"))$("railVer").textContent=t;}
 if(/[?&]v=/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
-function boot(){loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
+function boot(){dnSync();loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
 lockStart();
 })();
