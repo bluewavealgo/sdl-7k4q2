@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612041553">
-<link rel="stylesheet" href="glass.css?v=202612041553">
+<link rel="stylesheet" href="app.css?v=202612051348">
+<link rel="stylesheet" href="glass.css?v=202612051348">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -426,12 +426,12 @@
   window.sdlAppUpdate=async function(){
     if(!reg)return false;
     try{if(!reg.waiting&&navigator.onLine){await reg.update();var w=reg.installing;if(w)await new Promise(function(res){w.addEventListener("statechange",function(){if(w.state!=="installing")res();});setTimeout(res,20000);});}}catch(e){}
-    if(reg.waiting&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener("controllerchange",function(){location.reload();},{once:true});reg.waiting.postMessage("skipWaiting");return true;}
+    if(reg.waiting&&navigator.serviceWorker.controller){navigator.serviceWorker.addEventListener("controllerchange",function(){window.sdlReloading=true;location.reload();},{once:true});reg.waiting.postMessage("skipWaiting");return true;}
     return false;
   };
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612041553"></script>
+<script src="app.js?v=202612051348"></script>
 </body>
 </html>

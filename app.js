@@ -26,6 +26,7 @@ const nf=n=>(n===""||n==null||isNaN(+n))?"":Number(n).toLocaleString("en-IN");
 const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 function lsJSON(k,d){try{const v=JSON.parse(lsGet(k));return v==null?d:v;}catch(e){return d;}}
 const when=t=>new Date(t).toLocaleString(undefined,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -928,7 +929,8 @@ function leaveByInfo(){
 }
 function renderAlerts(){
   const items=[];
-  if(S.example){$("alerts").innerHTML=`<div class="alerts-h"><h2>Needs attention</h2></div><div class="alert info"><span class="ai">i</span><p>Upload your seafarer profile to replace the example voyages with your own.</p><a class="btn btn-sm" href="#upload">Upload</a></div>`;return;}
+  if(STORE.persisted===false&&!lsGet("sdlStoreAck"))items.push({k:"warn",t:STORE.priv?"This looks like a private window. Everything here is erased when it closes. Press Sync before closing, and open the app from its installed icon instead.":"This browser hasn't agreed to keep Sea Days Ledger's data, so it may erase it (you would need to sign in and set your PIN again). Press Sync before closing.",a:["#storage-help","How to fix"]});
+  if(S.example){$("alerts").innerHTML=`<div class="alerts-h"><h2>Needs attention</h2></div><div class="alert info"><span class="ai">i</span><p>Upload your seafarer profile to replace the example voyages with your own.</p><a class="btn btn-sm" href="#upload">Upload</a></div>`+items.map(i=>`<div class="alert ${i.k}"><span class="ai">!</span><p>${i.t}</p><a class="btn btn-sm" href="${i.a[0]}">${i.a[1]}</a></div>`).join("");return;}
   const lb=leaveByInfo();if(lb)items.push({k:lb.kind,t:lb.text,a:["#years","Year results"]});
   const miss=S.contracts.filter(c=>passIssue(c)==="missing").length,est=S.contracts.filter(c=>passIssue(c)==="estimated").length;
   if(miss)items.push({k:"warn",t:`${miss} contract${miss===1?" has":"s have"} no passport dates. NRI days are estimated from CDC dates until you add them.`,a:["#complete","Pending details"]});
@@ -1957,6 +1959,7 @@ function renderSecurity(){
    <div class="sec-row"><div><b>Face ID / fingerprint</b><div class="small muted">${bio?"On for this device.":"Off on this device."}</div></div><button type="button" class="btn-sm" data-s="bio">${bio?"Turn off":"Turn on"}</button></div>
    <div class="sec-row"><div><b>Passphrase</b><div class="small muted">Needed once on each new device. Press Sync after changing it.</div></div><button type="button" class="btn-sm" data-s="pass">Change passphrase</button></div>${form("pass",pw("sfCur","Current passphrase or recovery key","current-password")+pw("sfP1","New passphrase (10+ characters)","new-password")+pw("sfP2","Type it again","new-password"))}
    <div class="sec-row"><div><b>Recovery key</b><div class="small muted">Lost it? Make a new one; the old one stops working after Sync.</div></div><button type="button" class="btn-sm" data-s="rk">New recovery key</button></div>${form("rk",pw("sfCur","Current passphrase","current-password"))}
+   <div class="sec-row"><div><b>Device storage</b><div class="small muted">${STORE.persisted===true?"Protected. The browser keeps the app's data on this device.":STORE.persisted===false?(STORE.priv?"Private window: everything is erased when it closes.":"Not protected. The browser may erase the app's data on this device."):"This browser doesn't say whether it keeps the data."}</div></div><button type="button" class="btn-sm" data-s="store">How to fix</button></div>
    <div class="sec-row"><div><b>Erase this device</b><div class="small muted">Removes everything from this device. Your encrypted copy in your account stays.</div></div><button type="button" class="btn-sm btn-danger" data-s="erase">Erase…</button></div>
    <div id="secRK"></div>`;
 }
@@ -1966,6 +1969,7 @@ $("secCard").addEventListener("click",async e=>{
   if(e.target.closest("[data-scancel]")){secOpen="";renderSecurity();return;}
   const b=e.target.closest("[data-s]");if(!b)return;const k=b.dataset.s;
   if(k==="lock")return lockNow();
+  if(k==="store")return storageHelp();
   if(k==="erase"){if(b.dataset.c){await saveQ;return eraseDevice();}b.dataset.c="1";b.textContent="Tap again to erase";setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent="Erase…";}},5000);return;}
   if(k==="bio"){if(DEV.bio){delete DEV.bio;saveDev();renderSecurity();toast("Face ID / fingerprint turned off on this device.");return;}
     if(!(await bioAvailable())){toast("This device or browser doesn't offer Face ID / fingerprint unlock.",5000);return;}
@@ -1982,11 +1986,45 @@ $("secCard").addEventListener("submit",async e=>{e.preventDefault();const k=e.ta
     const v=_showRecovery(rk,()=>{$("secRK").innerHTML="";toast("Press Sync so the new recovery key works for your account.",6000);},true);$("secRK").innerHTML=`<div class="lock" style="position:static;background:none;padding:10px 0"><div class="lock-card" style="max-width:none"><h3 style="color:#fff;margin:0 0 8px">Your new recovery key</h3>${v.html}</div></div>`;v.bind();}
 });
 
+/* ======================= device storage: keep data, warn before it can be lost ======================= */
+const STORE={persisted:null,priv:false};
+async function checkStorage(){
+  try{const ns=navigator.storage;if(!ns||!ns.persisted)return;
+    let p=await ns.persisted();if(!p&&ns.persist){try{p=await ns.persist();}catch(e){}}
+    STORE.persisted=!!p;
+    if(!p&&ns.estimate){try{const q=(await ns.estimate()).quota||0;STORE.priv=q>0&&q<200*1024*1024;}catch(e){}}
+    if(p)lsDel("sdlStoreAck");
+  }catch(e){}
+  renderAlerts();renderSecurity();
+}
+function storageHelp(){
+  const st=STORE.persisted===true?'<p class="small"><b>This device is protected.</b> If the app still asks you to sign in again, a browser setting or cleaner app is erasing it. Check the steps below.</p>':"";
+  openSheet("Keep the app signed in on this device",`${st}
+   <p class="small muted">The app saves your sign-in, lock and PIN in the browser. If the browser erases them, you have to sign in, enter your passphrase and set your PIN again. Synced data is safe in your account; unsynced changes are lost.</p>
+   <ol class="small" style="padding-left:18px;line-height:1.6">
+   <li><b>Edge:</b> Settings → Privacy, search and services → <i>Choose what to clear every time you close the browser</i> → turn off <i>Cookies and other site data</i>, or add <code>bluewavealgo.github.io</code> to <i>Don't clear</i>.</li>
+   <li><b>Chrome:</b> Settings → Privacy and security → Site settings → <i>On-device site data</i> → turn off <i>Delete data sites have saved… when you close all windows</i>, or add <code>bluewavealgo.github.io</code> to <i>Allowed to save data</i>.</li>
+   <li><b>Don't use InPrivate / Incognito.</b> Open the app from its installed icon (Start menu or taskbar).</li>
+   <li><b>Cleaner apps</b> (CCleaner, antivirus browser cleanup): exclude this browser's cookies or this site.</li>
+   <li><b>Same browser and profile</b> every time. Each browser keeps its own copy.</li>
+   <li><b>Free disk space.</b> A nearly full drive makes browsers erase website data.</li></ol>
+   <p class="small muted">Until it's fixed: press <b>Sync</b> before you close the app.</p>
+   <div class="actions"><button type="button" class="btn-primary btn-sm" data-st="check">Check again</button>${STORE.persisted===false?'<button type="button" class="btn-ghost btn-sm" data-st="ack">Hide the warning</button>':""}</div>`);
+}
+document.addEventListener("click",async e=>{
+  const a=e.target.closest('a[href="#storage-help"]');if(a){e.preventDefault();storageHelp();return;}
+  const b=e.target.closest("[data-st]");if(!b)return;
+  if(b.dataset.st==="ack"){lsSet("sdlStoreAck","1");closeSheet();renderAlerts();toast("Warning hidden. You can find it again in Settings → Security.");return;}
+  await checkStorage();closeSheet();toast(STORE.persisted?"Storage is protected on this device.":"Still not protected on this browser. Follow the steps for your browser.",5000);
+});
+/* closing the app with changes that aren't synced: the browser asks first */
+addEventListener("beforeunload",e=>{if(window.sdlReloading||!UNLOCKED||S.example)return;if((+S.updatedAt||0)>+(lsGet("sdlSynced")||0)){e.preventDefault();e.returnValue="";}});
+
 /* ======================= start ======================= */
 S=JSON.parse(JSON.stringify(EXAMPLE)); /* placeholder until unlocked; nothing is shown before then */
 applyTheme();
 if(APP_V){const t="Version "+APP_V.slice(0,8)+"."+APP_V.slice(8);if($("appVer"))$("appVer").textContent="App "+t;if($("railVer"))$("railVer").textContent=t;}
 if(/[?&]v=/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
-function boot(){dnSync();loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
+function boot(){checkStorage();dnSync();loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
 lockStart();
 })();
