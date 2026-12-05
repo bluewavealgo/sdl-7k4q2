@@ -1,5 +1,5 @@
-const V="sdl-202612051433";
-const CORE=["./","index.html","app.css?v=202612051433","app.js?v=202612051433","glass.css?v=202612051433","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","bluewave-wordmark.png","bluewave-icon.png",
+const V="sdl-202612051446";
+const CORE=["./","index.html","app.css?v=202612051446","app.js?v=202612051446","glass.css?v=202612051446","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png","bluewave-wordmark.png","bluewave-icon.png",
  "vendor/firebase-app-compat.js","vendor/firebase-auth-compat.js","vendor/firebase-firestore-compat.js","vendor/pdf.min.js","vendor/pdf.worker.min.js","vendor/jspdf.umd.min.js","vendor/xlsx.mini.min.js"];
 /* a new version installs quietly and waits; it is applied only when the user presses Sync */
 /* the page must match this version; if GitHub's servers still hand out the previous page, the update is refused and retried on the next Sync */

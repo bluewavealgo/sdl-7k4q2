@@ -755,33 +755,36 @@ async function syncAll(){
   try{pgPlan("up",(S.docs||[]).filter(d=>!d.chunks&&d.enc).reduce((a,d)=>a+(+d.size||300000),0));pgPlan("dl",(S.docs||[]).filter(d=>d.chunks&&!LOCAL.has(d.id)).reduce((a,d)=>a+(+d.size||d.chunks*CHUNK),0));}catch(e){}
   if(fbUser||savedUser())pgPlan("data",60000);
   try{
-    let nw=null;try{nw=await fetchNews();}catch(e){notes.push("news");}
+    let nw=null;pgRow("news","run");try{nw=await fetchNews();}catch(e){notes.push("news");}
     if(nw&&nw.left)PG.left.news=nw.left;
-    pgStep("notices","Notices");try{await fetchNotices();}catch(e){notes.push("notices");}
+    pgRow("news",!nw?"warn":nw.left?"warn":"ok",!nw?"Couldn't load. Try again shortly.":(nw.added?`${nw.added.toLocaleString("en-IN")} new headline${nw.added===1?"":"s"}`:"No new headlines")+` · ${pgMB(nw.bytes)}`+(nw.left?` · ${nw.left} pack${nw.left===1?"":"s"} left for the next Sync`:""));
+    pgStep("notices","Notices");pgRow("notices","run");try{await fetchNotices();pgRow("notices","ok","Up to date");}catch(e){notes.push("notices");pgRow("notices","warn","Couldn't load. Try again shortly.");}
     let dataMsg="";
     if(fbUser||savedUser()){
       try{const f=await fbReady();const u=f.auth.currentUser;
         if(u){try{await u.reload();}catch(e){}rememberUser(f.auth.currentUser);}
-        if(!u){dataMsg="Sign in again to sync your data.";}
-        else{pgStep("data","Your ledger");const ref=f.db.collection("users").doc(u.uid);const snap=await ref.get({source:"server"});
+        if(!u){dataMsg="Sign in again to sync your data.";pgRow("docs","warn","Sign in again to sync");pgRow("data","warn","Sign in again to sync");}
+        else{pgStep("data","Your ledger");pgRow("data","run");const ref=f.db.collection("users").doc(u.uid);const snap=await ref.get({source:"server"});
           const cd=snap.exists?snap.data():{};
           if(cd.vault&&VAULT&&(+cd.vault.u||0)>(+VAULT.u||0)){VAULT=cd.vault;saveVault();}
           if(cd.enc){let o=null;try{o=await decJSON(cd.enc);}catch(e){}if(o)merge(o);else throw new Error("key");}
           if(cd.ledger){try{merge(JSON.parse(cd.ledger));}catch(e){}}
-          let docNote="";try{docNote=await docsUpload(f,u);}catch(e){docNote="docs";}if(docNote)notes.push(docNote==="docs"?"some documents":docNote);
+          let docNote="";pgRow("docs","run");try{docNote=await docsUpload(f,u);}catch(e){docNote="docs";}if(docNote)notes.push(docNote==="docs"?"some documents":docNote);
           if(!S.example){pgStep("data","Your ledger · saving");S.updatedAt=Date.now();await storeLedger(JSON.stringify(snapshot()));await ref.set({enc:await encJSON(snapshot()),vault:VAULT,updatedAt:S.updatedAt,email:u.email||""});}
-          pgAdd(60000);pgPlanDone("data");
-          try{const dn2=await docsDownload(f,u);if(dn2)notes.push(dn2);}catch(e){notes.push("some documents");}
+          pgAdd(60000);pgPlanDone("data");pgRow("data",S.example?"skip":"ok",S.example?"Example voyages aren't saved":"Saved to your account");pgRow("docs","run");
+          let dnNote="";try{dnNote=await docsDownload(f,u);if(dnNote)notes.push(dnNote);}catch(e){dnNote="x";notes.push("some documents");}
+          {const bits=[];if(PG.upN)bits.push(`${PG.upN} uploaded`);if(PG.dnN)bits.push(`${PG.dnN} downloaded`);if(PG.left.docs)bits.push(`${PG.left.docs} left for the next Sync`);if(docNote||dnNote)bits.push("some couldn't sync, try again");
+            pgRow("docs",(PG.left.docs||docNote||dnNote)?"warn":"ok",bits.length?bits.join(", "):"Nothing new");}
           dataMsg="Your data is synced.";}
-      }catch(e){notes.push("your data");}
-    }else dataMsg="Sign in under Account to sync your data between devices.";
+      }catch(e){notes.push("your data");pgRow("data","warn","Couldn't sync. Try again shortly.");if(PG.row.docs&&PG.row.docs.s==="run")pgRow("docs","warn","Couldn't sync. Try again shortly.");}
+    }else{dataMsg="Sign in under Account to sync your data between devices.";pgRow("docs","skip","Sign in to sync");pgRow("data","skip","Sign in to sync");}
     lsSet("sdlSynced",String(Date.now()));
     render();
     const stopped=PG.stop,secs=Math.max(1,Math.round((Date.now()-PG.t0)/1000)),mb=pgMB(PG.done);
-    pgEnd(stopped?`Stopped after ${pgDur(secs)} · ${mb}`:`Synced in ${pgDur(secs)} · ${mb}`);
-    if(stopped){const l=[];if(PG.left.news)l.push(`${PG.left.news} news pack${PG.left.news===1?"":"s"}`);if(PG.left.docs)l.push(`${PG.left.docs} document${PG.left.docs===1?"":"s"}`);
-      toast(`Sync stopped. Everything downloaded so far is kept${l.length?"; "+l.join(" and ")+" will come with the next Sync":""}.`,7000);return;}
-    if(typeof window.sdlAppUpdate==="function"&&await window.sdlAppUpdate()){return;}
+    const bad=Object.values(PG.row).some(r=>r.s==="warn");
+    pgEnd(stopped?`Stopped after ${pgDur(secs)} · ${mb}`:bad?`Synced in ${pgDur(secs)} · ${mb} · some items need another Sync`:`Synced in ${pgDur(secs)} · ${mb}`,stopped||bad);
+    if(stopped)return; /* the summary panel lists what was kept and what is left */
+    pgKeep();if(typeof window.sdlAppUpdate==="function"&&await window.sdlAppUpdate()){return;}
     /* safety net: if this device is still on an older version (no service worker, or a stuck one), clear the stored app files and load the new version; your data is kept */
     try{const vr=await timed("version.json?ts="+Date.now(),8000);const vj=vr.ok?await vr.json():null;
       if(vj&&vj.v&&APP_V&&vj.v>APP_V){toast("Installing the new version…",4000);
@@ -789,35 +792,53 @@ async function syncAll(){
         try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));}}catch(e){}
         location.replace(location.pathname+"?v="+vj.v+"#"+VIEW);return;}}catch(e){}
     const newsMsg=nw?(nw.added?` ${nw.added} new headline${nw.added===1?"":"s"} (${nw.bytes<1024?"under 1":Math.round(nw.bytes/1024)} KB).`:" No new headlines."):"";
-    toast(notes.length?`Synced, but ${notes.join(" and ")} couldn't load. Try again shortly.`:("Up to date. "+dataMsg+newsMsg),6000);
+    try{sessionStorage.removeItem("sdlSyncSum");}catch(e){}
+    if(notes.length)toast(`Synced, but ${notes.join(" and ")} couldn't load. Try again shortly.`,6000);
   }finally{syncing=false;if(PG.on)pgEnd("");updateSyncUI();}
 }
 
 /* ======================= sync progress: step, count, bar, countdown, stop ======================= */
-const PG={on:false,stop:false,t0:0,done:0,plan:{},step:"",label:"",i:0,n:0,left:{news:0,docs:0},tick:0,hide:0};
-function pgStart(){Object.assign(PG,{on:true,stop:false,t0:Date.now(),done:0,plan:{},step:"",label:"Starting…",i:0,n:0,left:{news:0,docs:0}});clearTimeout(PG.hide);
-  const el=$("syncProg");el.hidden=false;el.classList.remove("done");$("spStop").hidden=false;$("spStop").disabled=false;$("spStop").textContent="Stop";clearInterval(PG.tick);PG.tick=setInterval(pgRender,1000);pgRender();}
+const PG={on:false,stop:false,t0:0,done:0,plan:{},step:"",label:"",i:0,n:0,left:{news:0,docs:0},tick:0,hide:0,row:{},upN:0,dnN:0,pin:false};
+const PG_ROWS=[["news","News"],["notices","Notices"],["docs","Documents"],["data","Your ledger"]];
+function pgStart(){Object.assign(PG,{on:true,stop:false,t0:Date.now(),done:0,plan:{},step:"",label:"Starting…",i:0,n:0,left:{news:0,docs:0},row:{},upN:0,dnN:0,pin:false});clearTimeout(PG.hide);
+  PG_ROWS.forEach(([k])=>PG.row[k]={s:"wait",t:""});if(!(fbUser||savedUser())){PG.row.docs={s:"skip",t:"Sign in to sync"};PG.row.data={s:"skip",t:"Sign in to sync"};}
+  const el=$("syncProg");el.hidden=false;el.classList.remove("done","warn","pinned");$("spStop").hidden=false;$("spStop").disabled=false;$("spStop").textContent="Stop";$("spClose").hidden=true;clearInterval(PG.tick);PG.tick=setInterval(pgRender,1000);pgRender();}
 function pgPlan(k,b){PG.plan[k]={b:Math.max(0,+b||0),d:0};}
 function pgPlanDone(k){if(PG.plan[k])PG.plan[k].fin=1;pgRender();}
 function pgAdd(b){if(!PG.on)return;PG.done+=b;const p=PG.plan[PG.step];if(p)p.d+=b;pgRender();}
 function pgStep(k,label,i,n){if(!PG.on)return;PG.step=k;PG.label=label;PG.i=i||0;PG.n=n||0;pgRender();}
-const pgMB=b=>b<1048576?Math.max(1,Math.round(b/1024))+" KB":(b/1048576).toFixed(1)+" MB";
+function pgRow(k,s,t){if(!PG.row[k])return;PG.row[k]={s,t:t||""};pgList();}
+const pgMB=b=>b<1048576?Math.max(1,Math.round((b||0)/1024))+" KB":(b/1048576).toFixed(1)+" MB";
 const pgDur=s=>s<60?s+" s":Math.floor(s/60)+" min"+(s%60?" "+(s%60)+" s":"");
 function pgTotals(){let tot=0,dn=0;for(const k in PG.plan){const p=PG.plan[k];const b=p.fin?p.d:Math.max(p.b,p.d);tot+=b;dn+=Math.min(p.d,b);}return {tot,dn};}
+const PG_IC={wait:"○",run:"⟳",ok:"✓",warn:"!",skip:"–"};
+function pgList(){const live=PG.on;$("spList").innerHTML=PG_ROWS.map(([k,l])=>{const r=PG.row[k]||{s:"wait",t:""};
+  let t=r.t;if(live&&r.s==="run"){const cur=(PG.step==="news"&&k==="news")||((PG.step==="up"||PG.step==="dl")&&k==="docs")||(PG.step==="data"&&k==="data")||(PG.step==="notices"&&k==="notices");
+    if(cur)t=(PG.step==="up"?"Uploading ":PG.step==="dl"?"Downloading ":k==="news"?"Downloading ":"")+(PG.n?`${Math.min(PG.i,PG.n)} / ${PG.n}`:"Working…");else t=t||"Working…";}
+  if(r.s==="wait"&&!t)t="Waiting";
+  return `<li class="sp-${r.s}"><i>${PG_IC[r.s]}</i><b>${l}</b><span>${esc(t)}</span></li>`;}).join("");}
 let pgRaf=0;
 function pgRender(){if(!PG.on||pgRaf)return;pgRaf=requestAnimationFrame(()=>{pgRaf=0;if(!PG.on)return;
   const {tot,dn}=pgTotals(),pct=tot?Math.min(99,Math.floor(dn/tot*100)):0,el=Date.now()-PG.t0;
-  $("spStep").textContent=PG.label+(PG.n?` ${Math.min(PG.i,PG.n)} / ${PG.n}`:"");
+  $("spStep").textContent=PG.stop?"Stopping…":"Syncing · "+pct+"%";
   $("spBar").style.width=pct+"%";$("spPct").textContent=pct+"%";$("spMB").textContent=pgMB(PG.done);
   let eta="Working out time left…";
   if(PG.stop)eta="Stopping after this item…";
   else if(el>3000&&dn>0){const left=Math.max(0,tot-dn)/(dn/el)/1000;eta=left<3?"Almost done":"About "+pgDur(Math.ceil(left))+" left";}
-  $("spEta").textContent=eta;$("tbSyncTxt").textContent=pct+"% · Syncing";});}
-function pgEnd(msg){PG.on=false;clearInterval(PG.tick);const el=$("syncProg");
+  $("spEta").textContent=eta;$("tbSyncTxt").textContent=pct+"% · Syncing";pgList();});}
+function pgEnd(msg,warn){PG.on=false;clearInterval(PG.tick);const el=$("syncProg");
   if(!msg){el.hidden=true;return;}
-  el.classList.add("done");$("spStep").textContent=msg;$("spBar").style.width="100%";$("spPct").textContent="";$("spEta").textContent="";$("spMB").textContent="";$("spStop").hidden=true;
-  PG.hide=setTimeout(()=>{el.hidden=true;},5000);}
-$("spStop").addEventListener("click",()=>{if(!PG.on)return;PG.stop=true;$("spStop").disabled=true;$("spStop").textContent="Stopping…";pgRender();});
+  PG.endMsg=msg;PG.warn=!!warn;pgShowDone();}
+function pgShowDone(){const el=$("syncProg");el.hidden=false;el.classList.add("done");el.classList.toggle("warn",!!PG.warn);
+  $("spStep").textContent=(PG.warn?"":"✓ ")+PG.endMsg;$("spBar").style.width="100%";$("spStop").hidden=true;$("spClose").hidden=false;pgList();
+  clearTimeout(PG.hide);if(!PG.pin)PG.hide=setTimeout(()=>{el.hidden=true;},15000);}
+/* keep the summary if the app reloads to install an update */
+function pgKeep(){try{sessionStorage.setItem("sdlSyncSum",JSON.stringify({at:Date.now(),msg:PG.endMsg,warn:PG.warn,row:PG.row}));}catch(e){}}
+function pgRestore(){try{const j=JSON.parse(sessionStorage.getItem("sdlSyncSum")||"null");sessionStorage.removeItem("sdlSyncSum");if(!j||Date.now()-j.at>60000)return;
+  PG.row=j.row||{};PG.endMsg=j.msg+" · app updated";PG.warn=j.warn;PG.pin=false;pgShowDone();}catch(e){}}
+$("spStop").addEventListener("click",e=>{e.stopPropagation();if(!PG.on)return;PG.stop=true;$("spStop").disabled=true;$("spStop").textContent="Stopping…";pgRender();});
+$("spClose").addEventListener("click",e=>{e.stopPropagation();clearTimeout(PG.hide);PG.pin=false;$("syncProg").hidden=true;});
+$("syncProg").addEventListener("click",()=>{if(PG.on||PG.pin)return;PG.pin=true;clearTimeout(PG.hide);$("syncProg").classList.add("pinned");});
 $("syncBtn").addEventListener("click",syncAll);
 addEventListener("online",()=>{updateSyncUI();renderUploadState();});addEventListener("offline",()=>{updateSyncUI();renderUploadState();});
 document.addEventListener("sdl-update",updateSyncUI);
@@ -1367,7 +1388,7 @@ async function docsUpload(f,u){
   for(const d of up){if(PG.stop){PG.left.docs++;continue;}pgStep("up","Documents · uploading",++k,up.length);const b=await rawGet(d.id);if(!b){pgAdd(+d.size||300000);continue;}
     try{const buf=await b.arrayBuffer(),n=Math.max(1,Math.ceil(buf.byteLength/CHUNK));
       for(let i=0;i<n;i++){const sl=buf.slice(i*CHUNK,(i+1)*CHUNK);await col.doc(d.id+"_"+i).set({d:b64(sl),i,n,e:true});pgAdd(sl.byteLength);}
-      d.chunks=n;}catch(e){failed++;}}
+      d.chunks=n;PG.upN++;}catch(e){failed++;}}
   if(up.length)pgStep("up","Documents · uploading",k,up.length);pgPlanDone("up");
   const done=new Set(lsJSON("sdlDocPurged",[]));
   for(const t of (S.deleted||[])){if(!String(t.id).startsWith("doc-")||!t.n||done.has(t.id))continue;
@@ -1382,7 +1403,7 @@ async function docsDownload(f,u){
   const dl=(S.docs||[]).filter(d=>!LOCAL.has(d.id)&&d.chunks);let k=0;pgPlan("dl",dl.reduce((a,d)=>a+(+d.size||d.chunks*CHUNK),0));
   for(const d of dl){if(PG.stop){PG.left.docs++;continue;}pgStep("dl","Documents · downloading",++k,dl.length);
     try{const parts=[];for(let i=0;i<d.chunks;i++){const sn=await col.doc(d.id+"_"+i).get();if(!sn.exists)throw new Error("part");const pt=unb64(sn.data().d);pgAdd(pt.byteLength||pt.length||0);parts.push(pt);}
-      await rawPut(d.id,new Blob(parts,{type:d.enc?"application/octet-stream":d.type}));LOCAL.add(d.id);}catch(e){failed++;}}
+      await rawPut(d.id,new Blob(parts,{type:d.enc?"application/octet-stream":d.type}));LOCAL.add(d.id);PG.dnN++;}catch(e){failed++;}}
   if(dl.length)pgStep("dl","Documents · downloading",k,dl.length);pgPlanDone("dl");
   await migrateDocs();
   if(VIEW==="docs")renderDocs();
@@ -2069,6 +2090,6 @@ S=JSON.parse(JSON.stringify(EXAMPLE)); /* placeholder until unlocked; nothing is
 applyTheme();
 if(APP_V){const t="Version "+APP_V.slice(0,8)+"."+APP_V.slice(8);if($("appVer"))$("appVer").textContent="App "+t;if($("railVer"))$("railVer").textContent=t;}
 if(/[?&]v=/.test(location.search))history.replaceState(null,"",location.pathname+location.hash);
-function boot(){checkStorage();dnSync();loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
+function boot(){checkStorage();pgRestore();dnSync();loadNews();takeCarry();syncSegs();render();renderAccount();renderUploadState();planDefaults();renderSecurity();show(location.hash.slice(1)||"dashboard");}
 lockStart();
 })();
