@@ -707,15 +707,20 @@ const words=(t,n)=>{const w=t.split(" ");return w.length>n?w.slice(0,n).join(" "
 let NEWSBYTES=0;
 async function getRaw(name){
   for(const u of ["https://raw.githubusercontent.com/bluewavealgo/sdl-7k4q2/main/"+name,name]){
-    try{const r=await timed(u+"?ts="+Date.now(),15000);if(!r.ok)continue;const t=await r.text();NEWSBYTES+=t.length;return JSON.parse(t);}catch(e){}}
+    try{const r=await timed(u+"?ts="+Date.now(),15000);if(!r.ok)continue;const t=await r.text();NEWSBYTES+=t.length;pgAdd(t.length);return JSON.parse(t);}catch(e){}}
   return null;
 }
 async function fetchNews(){
   NEWSBYTES=0;const now=Date.now(),idx=await getRaw("news/index.json");if(!idx||!Array.isArray(idx.batches))throw new Error("news");
   const lastT=+(lsGet("sdlNewsBatch")||0),have=(NEWS.items||[]).length>0,v2=lsGet("sdlNewsV")==="2";
-  const full=!have||!lastT||!v2||(+idx.since||Infinity)>lastT,todo=idx.batches.filter(b=>full||+b.t>lastT).map(b=>+b.t);
-  let fresh=[],ok=true;
-  for(let i=0;i<todo.length;i+=6){const got=await Promise.all(todo.slice(i,i+6).map(t=>getRaw("news/b-"+t+".json")));got.forEach(j=>{if(j&&Array.isArray(j.items))fresh=fresh.concat(j.items);else ok=false;});}
+  const full=!have||!lastT||!v2||(+idx.since||Infinity)>lastT,todoB=idx.batches.filter(b=>full||+b.t>lastT).sort((a,b)=>a.t-b.t),todo=todoB.map(b=>+b.t);
+  let fresh=[],ok=true,doneT=0,stopped=false;
+  pgStep("news","News",0,todo.length);pgPlan("news",todoB.reduce((a,b)=>a+(+b.n||100),0)*1260);
+  for(let i=0;i<todo.length;i+=6){if(PG.stop){stopped=true;break;}
+    const part=todo.slice(i,i+6),got=await Promise.all(part.map(t=>getRaw("news/b-"+t+".json")));
+    got.forEach((j,k)=>{if(j&&Array.isArray(j.items)){fresh=fresh.concat(j.items);if(ok)doneT=part[k];}else ok=false;});
+    pgStep("news","News",Math.min(i+6,todo.length),todo.length);}
+  pgPlanDone("news");
   if(todo.length||!NEWS.market){const m=await getRaw("news/market.json");if(m&&(m.sensex||m.nifty))NEWS.market=m;}
   const map=new Map((NEWS.items||[]).map(n=>[newsKey(n),n])),urls=new Set((NEWS.items||[]).map(n=>n.url));let added=0;
   fresh.forEach(n=>{if(!n||!n.title||!/^https:\/\//i.test(String(n.url||"")))return;const k=newsKey(n);
@@ -725,10 +730,10 @@ async function fetchNews(){
   const cutoff=now-30*DAY;
   NEWS=Object.assign({},NEWS,{updatedAt:now,items:[...map.values()].filter(n=>(+n.ts||Date.parse(n.date)||+n.addedAt||now)>=cutoff).sort((a,b)=>(+b.ts||0)-(+a.ts||0))});
   try{await nPut("kv","news",NEWS);}catch(e){}
-  lsSet("sdlNewsV","2");if(ok)lsSet("sdlNewsBatch",String(+idx.updatedAt||lastT));
+  lsSet("sdlNewsV","2");if(ok&&!stopped)lsSet("sdlNewsBatch",String(+idx.updatedAt||lastT));else if(doneT>lastT)lsSet("sdlNewsBatch",String(doneT));
   /* photos of stories that have left the 30 days (and aren't saved) are removed too */
   try{const keep=new Set((NEWS.items||[]).map(n=>n.img).concat(Object.values(SAVED).map(n=>n.img)).filter(Boolean));for(const k of await nKeys("img"))if(!keep.has(k))await nDel("img",k);}catch(e){}
-  return {added,bytes:NEWSBYTES};
+  return {added,bytes:NEWSBYTES,left:stopped?todo.length-todo.filter(t=>t<=doneT).length:0};
 }
 
 /* ======================= Sync (only when pressed) ======================= */
@@ -745,28 +750,37 @@ function updateSyncUI(){
 async function syncAll(){
   if(syncing)return;
   if(!navigator.onLine){toast("You're offline. Your data is saved on this device; press Sync when you're connected.");return;}
-  syncing=true;updateSyncUI();const notes=[];
+  syncing=true;updateSyncUI();const notes=[];pgStart();
+  /* rough size of the document work, known before it starts, so the countdown covers it from the beginning */
+  try{pgPlan("up",(S.docs||[]).filter(d=>!d.chunks&&d.enc).reduce((a,d)=>a+(+d.size||300000),0));pgPlan("dl",(S.docs||[]).filter(d=>d.chunks&&!LOCAL.has(d.id)).reduce((a,d)=>a+(+d.size||d.chunks*CHUNK),0));}catch(e){}
+  if(fbUser||savedUser())pgPlan("data",60000);
   try{
     let nw=null;try{nw=await fetchNews();}catch(e){notes.push("news");}
-    try{await fetchNotices();}catch(e){notes.push("notices");}
+    if(nw&&nw.left)PG.left.news=nw.left;
+    pgStep("notices","Notices");try{await fetchNotices();}catch(e){notes.push("notices");}
     let dataMsg="";
     if(fbUser||savedUser()){
       try{const f=await fbReady();const u=f.auth.currentUser;
         if(u){try{await u.reload();}catch(e){}rememberUser(f.auth.currentUser);}
         if(!u){dataMsg="Sign in again to sync your data.";}
-        else{const ref=f.db.collection("users").doc(u.uid);const snap=await ref.get({source:"server"});
+        else{pgStep("data","Your ledger");const ref=f.db.collection("users").doc(u.uid);const snap=await ref.get({source:"server"});
           const cd=snap.exists?snap.data():{};
           if(cd.vault&&VAULT&&(+cd.vault.u||0)>(+VAULT.u||0)){VAULT=cd.vault;saveVault();}
           if(cd.enc){let o=null;try{o=await decJSON(cd.enc);}catch(e){}if(o)merge(o);else throw new Error("key");}
           if(cd.ledger){try{merge(JSON.parse(cd.ledger));}catch(e){}}
           let docNote="";try{docNote=await docsUpload(f,u);}catch(e){docNote="docs";}if(docNote)notes.push(docNote==="docs"?"some documents":docNote);
-          if(!S.example){S.updatedAt=Date.now();await storeLedger(JSON.stringify(snapshot()));await ref.set({enc:await encJSON(snapshot()),vault:VAULT,updatedAt:S.updatedAt,email:u.email||""});}
+          if(!S.example){pgStep("data","Your ledger · saving");S.updatedAt=Date.now();await storeLedger(JSON.stringify(snapshot()));await ref.set({enc:await encJSON(snapshot()),vault:VAULT,updatedAt:S.updatedAt,email:u.email||""});}
+          pgAdd(60000);pgPlanDone("data");
           try{const dn2=await docsDownload(f,u);if(dn2)notes.push(dn2);}catch(e){notes.push("some documents");}
           dataMsg="Your data is synced.";}
       }catch(e){notes.push("your data");}
     }else dataMsg="Sign in under Account to sync your data between devices.";
     lsSet("sdlSynced",String(Date.now()));
     render();
+    const stopped=PG.stop,secs=Math.max(1,Math.round((Date.now()-PG.t0)/1000)),mb=pgMB(PG.done);
+    pgEnd(stopped?`Stopped after ${pgDur(secs)} · ${mb}`:`Synced in ${pgDur(secs)} · ${mb}`);
+    if(stopped){const l=[];if(PG.left.news)l.push(`${PG.left.news} news pack${PG.left.news===1?"":"s"}`);if(PG.left.docs)l.push(`${PG.left.docs} document${PG.left.docs===1?"":"s"}`);
+      toast(`Sync stopped. Everything downloaded so far is kept${l.length?"; "+l.join(" and ")+" will come with the next Sync":""}.`,7000);return;}
     if(typeof window.sdlAppUpdate==="function"&&await window.sdlAppUpdate()){return;}
     /* safety net: if this device is still on an older version (no service worker, or a stuck one), clear the stored app files and load the new version; your data is kept */
     try{const vr=await timed("version.json?ts="+Date.now(),8000);const vj=vr.ok?await vr.json():null;
@@ -776,8 +790,34 @@ async function syncAll(){
         location.replace(location.pathname+"?v="+vj.v+"#"+VIEW);return;}}catch(e){}
     const newsMsg=nw?(nw.added?` ${nw.added} new headline${nw.added===1?"":"s"} (${nw.bytes<1024?"under 1":Math.round(nw.bytes/1024)} KB).`:" No new headlines."):"";
     toast(notes.length?`Synced, but ${notes.join(" and ")} couldn't load. Try again shortly.`:("Up to date. "+dataMsg+newsMsg),6000);
-  }finally{syncing=false;updateSyncUI();}
+  }finally{syncing=false;if(PG.on)pgEnd("");updateSyncUI();}
 }
+
+/* ======================= sync progress: step, count, bar, countdown, stop ======================= */
+const PG={on:false,stop:false,t0:0,done:0,plan:{},step:"",label:"",i:0,n:0,left:{news:0,docs:0},tick:0,hide:0};
+function pgStart(){Object.assign(PG,{on:true,stop:false,t0:Date.now(),done:0,plan:{},step:"",label:"Starting…",i:0,n:0,left:{news:0,docs:0}});clearTimeout(PG.hide);
+  const el=$("syncProg");el.hidden=false;el.classList.remove("done");$("spStop").hidden=false;$("spStop").disabled=false;$("spStop").textContent="Stop";clearInterval(PG.tick);PG.tick=setInterval(pgRender,1000);pgRender();}
+function pgPlan(k,b){PG.plan[k]={b:Math.max(0,+b||0),d:0};}
+function pgPlanDone(k){if(PG.plan[k])PG.plan[k].fin=1;pgRender();}
+function pgAdd(b){if(!PG.on)return;PG.done+=b;const p=PG.plan[PG.step];if(p)p.d+=b;pgRender();}
+function pgStep(k,label,i,n){if(!PG.on)return;PG.step=k;PG.label=label;PG.i=i||0;PG.n=n||0;pgRender();}
+const pgMB=b=>b<1048576?Math.max(1,Math.round(b/1024))+" KB":(b/1048576).toFixed(1)+" MB";
+const pgDur=s=>s<60?s+" s":Math.floor(s/60)+" min"+(s%60?" "+(s%60)+" s":"");
+function pgTotals(){let tot=0,dn=0;for(const k in PG.plan){const p=PG.plan[k];const b=p.fin?p.d:Math.max(p.b,p.d);tot+=b;dn+=Math.min(p.d,b);}return {tot,dn};}
+let pgRaf=0;
+function pgRender(){if(!PG.on||pgRaf)return;pgRaf=requestAnimationFrame(()=>{pgRaf=0;if(!PG.on)return;
+  const {tot,dn}=pgTotals(),pct=tot?Math.min(99,Math.floor(dn/tot*100)):0,el=Date.now()-PG.t0;
+  $("spStep").textContent=PG.label+(PG.n?` ${Math.min(PG.i,PG.n)} / ${PG.n}`:"");
+  $("spBar").style.width=pct+"%";$("spPct").textContent=pct+"%";$("spMB").textContent=pgMB(PG.done);
+  let eta="Working out time left…";
+  if(PG.stop)eta="Stopping after this item…";
+  else if(el>3000&&dn>0){const left=Math.max(0,tot-dn)/(dn/el)/1000;eta=left<3?"Almost done":"About "+pgDur(Math.ceil(left))+" left";}
+  $("spEta").textContent=eta;$("tbSyncTxt").textContent=pct+"% · Syncing";});}
+function pgEnd(msg){PG.on=false;clearInterval(PG.tick);const el=$("syncProg");
+  if(!msg){el.hidden=true;return;}
+  el.classList.add("done");$("spStep").textContent=msg;$("spBar").style.width="100%";$("spPct").textContent="";$("spEta").textContent="";$("spMB").textContent="";$("spStop").hidden=true;
+  PG.hide=setTimeout(()=>{el.hidden=true;},5000);}
+$("spStop").addEventListener("click",()=>{if(!PG.on)return;PG.stop=true;$("spStop").disabled=true;$("spStop").textContent="Stopping…";pgRender();});
 $("syncBtn").addEventListener("click",syncAll);
 addEventListener("online",()=>{updateSyncUI();renderUploadState();});addEventListener("offline",()=>{updateSyncUI();renderUploadState();});
 document.addEventListener("sdl-update",updateSyncUI);
@@ -1323,10 +1363,12 @@ function unb64(s){const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<b
 async function docsUpload(f,u){
   await migrateDocs();
   const col=f.db.collection("users").doc(u.uid).collection("files");let failed=0;
-  for(const d of (S.docs||[])){if(d.chunks||!d.enc)continue;const b=await rawGet(d.id);if(!b)continue;
+  const up=(S.docs||[]).filter(d=>!d.chunks&&d.enc);let k=0;pgPlan("up",up.reduce((a,d)=>a+(+d.size||300000),0));
+  for(const d of up){if(PG.stop){PG.left.docs++;continue;}pgStep("up","Documents · uploading",++k,up.length);const b=await rawGet(d.id);if(!b){pgAdd(+d.size||300000);continue;}
     try{const buf=await b.arrayBuffer(),n=Math.max(1,Math.ceil(buf.byteLength/CHUNK));
-      for(let i=0;i<n;i++)await col.doc(d.id+"_"+i).set({d:b64(buf.slice(i*CHUNK,(i+1)*CHUNK)),i,n,e:true});
+      for(let i=0;i<n;i++){const sl=buf.slice(i*CHUNK,(i+1)*CHUNK);await col.doc(d.id+"_"+i).set({d:b64(sl),i,n,e:true});pgAdd(sl.byteLength);}
       d.chunks=n;}catch(e){failed++;}}
+  if(up.length)pgStep("up","Documents · uploading",k,up.length);pgPlanDone("up");
   const done=new Set(lsJSON("sdlDocPurged",[]));
   for(const t of (S.deleted||[])){if(!String(t.id).startsWith("doc-")||!t.n||done.has(t.id))continue;
     try{for(let i=0;i<t.n;i++)await col.doc(t.id+"_"+i).delete();done.add(t.id);}catch(e){}}
@@ -1337,9 +1379,11 @@ async function docsUpload(f,u){
 async function docsDownload(f,u){
   await refreshLocal();const col=f.db.collection("users").doc(u.uid).collection("files"),ids=new Set((S.docs||[]).map(d=>d.id));let failed=0;
   for(const k of LOCAL){if(!ids.has(k)){try{await blobDel(k);}catch(e){}}}
-  for(const d of (S.docs||[])){if(LOCAL.has(d.id)||!d.chunks)continue;
-    try{const parts=[];for(let i=0;i<d.chunks;i++){const sn=await col.doc(d.id+"_"+i).get();if(!sn.exists)throw new Error("part");parts.push(unb64(sn.data().d));}
+  const dl=(S.docs||[]).filter(d=>!LOCAL.has(d.id)&&d.chunks);let k=0;pgPlan("dl",dl.reduce((a,d)=>a+(+d.size||d.chunks*CHUNK),0));
+  for(const d of dl){if(PG.stop){PG.left.docs++;continue;}pgStep("dl","Documents · downloading",++k,dl.length);
+    try{const parts=[];for(let i=0;i<d.chunks;i++){const sn=await col.doc(d.id+"_"+i).get();if(!sn.exists)throw new Error("part");const pt=unb64(sn.data().d);pgAdd(pt.byteLength||pt.length||0);parts.push(pt);}
       await rawPut(d.id,new Blob(parts,{type:d.enc?"application/octet-stream":d.type}));LOCAL.add(d.id);}catch(e){failed++;}}
+  if(dl.length)pgStep("dl","Documents · downloading",k,dl.length);pgPlanDone("dl");
   await migrateDocs();
   if(VIEW==="docs")renderDocs();
   return failed?(failed===1?"one document":failed+" documents"):"";

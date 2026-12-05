@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612051417">
-<link rel="stylesheet" href="glass.css?v=202612051417">
+<link rel="stylesheet" href="app.css?v=202612051433">
+<link rel="stylesheet" href="glass.css?v=202612051433">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -401,6 +401,7 @@
       <p class="small muted" style="max-width:90ch">Sea Days Ledger applies the published day-count rules to the dates you enter. Keep your CDC, passport stamps, joining letters and wage slips as proof, and confirm your status with a chartered accountant before filing your return. Your data is private: it stays on your devices and in your own account, and no one else can see it.</p>
     </section>
   </main>
+  <div class="syncprog" id="syncProg" hidden role="status" aria-live="polite"><div class="sp-top"><b id="spStep">Starting…</b><button type="button" class="btn-ghost btn-sm" id="spStop">Stop</button></div><div class="sp-bar"><i id="spBar"></i></div><div class="sp-meta"><span id="spEta"></span><span><span id="spMB"></span> <b id="spPct"></b></span></div></div>
   <nav class="tabbar" id="tabbar" aria-label="Main tabs">
     <a href="#dashboard" data-tab="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span>Home</span></a>
     <a href="#ships" data-tab="ships"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15.5h18l-2.5 4.5h-13z"/><path d="M6 15.5V10h12v5.5"/><path d="M10 10V6h4v4"/><path d="M12 3v3"/></svg><span>Sea</span></a>
@@ -432,6 +433,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612051417"></script>
+<script src="app.js?v=202612051433"></script>
 </body>
 </html>
