@@ -1,5 +1,5 @@
 {
- "at": 1796523667410,
+ "at": 1796558071203,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 38,
+ "new": 171,
  "bySection": {
-  "maritime": 7,
-  "india": 23,
-  "markets": 3,
-  "tech": 5
+  "maritime": 6,
+  "india": 117,
+  "markets": 20,
+  "tech": 28
  },
- "withPoints": 31,
- "withImage": 33,
- "withPrice": 0
+ "withPoints": 151,
+ "withImage": 165,
+ "withPrice": 1
 }
