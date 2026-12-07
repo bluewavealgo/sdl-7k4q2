@@ -1,5 +1,5 @@
 {
- "at": 1796589055691,
+ "at": 1796610820194,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -11,7 +11,7 @@
   "Times of India (india)": 20,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
-  "Moneycontrol (markets)": "failed: HTTP Error 403: Forbidden",
+  "Moneycontrol (markets)": 15,
   "Economic Times (markets)": 40,
   "Mint (markets)": 35,
   "Business Standard (markets)": "failed: HTTP Error 403: Forbidden",
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 139,
+ "new": 82,
  "bySection": {
-  "maritime": 20,
-  "india": 101,
-  "markets": 8,
-  "tech": 10
+  "maritime": 30,
+  "india": 22,
+  "markets": 27,
+  "tech": 3
  },
- "withPoints": 122,
- "withImage": 127,
- "withPrice": 2
+ "withPoints": 77,
+ "withImage": 58,
+ "withPrice": 0
 }
