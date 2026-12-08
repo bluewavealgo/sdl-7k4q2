@@ -1,5 +1,5 @@
 {
- "at": 1796703832399,
+ "at": 1796754404483,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -8,10 +8,10 @@
   "Google News (maritime)": 40,
   "The Hindu (india)": 40,
   "India Today (india)": 20,
-  "Times of India (india)": 20,
+  "Times of India (india)": 19,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
-  "Moneycontrol (markets)": 15,
+  "Moneycontrol (markets)": "failed: not well-formed (invalid token): line 6, column 305",
   "Economic Times (markets)": 40,
   "Mint (markets)": 35,
   "Business Standard (markets)": "failed: HTTP Error 403: Forbidden",
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 253,
+ "new": 324,
  "bySection": {
-  "maritime": 51,
-  "india": 118,
-  "markets": 50,
-  "tech": 34
+  "maritime": 63,
+  "india": 119,
+  "markets": 81,
+  "tech": 61
  },
- "withPoints": 227,
- "withImage": 213,
- "withPrice": 8
+ "withPoints": 291,
+ "withImage": 286,
+ "withPrice": 10
 }
