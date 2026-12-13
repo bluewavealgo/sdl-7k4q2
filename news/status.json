@@ -1,11 +1,11 @@
 {
- "at": 1797086901041,
+ "at": 1797141460030,
  "feeds": {
   "Marine Insight (maritime)": 15,
-  "gCaptain (maritime)": 12,
+  "gCaptain (maritime)": "failed: HTTP Error 503: Service Unavailable",
   "Splash247 (maritime)": 10,
   "Hellenic Shipping News (maritime)": 20,
-  "Google News (maritime)": 38,
+  "Google News (maritime)": 40,
   "The Hindu (india)": 40,
   "India Today (india)": 20,
   "Times of India (india)": 20,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 239,
+ "new": 162,
  "bySection": {
-  "maritime": 30,
-  "india": 119,
-  "markets": 40,
-  "tech": 50
+  "maritime": 14,
+  "india": 111,
+  "markets": 15,
+  "tech": 22
  },
- "withPoints": 221,
- "withImage": 226,
- "withPrice": 14
+ "withPoints": 128,
+ "withImage": 148,
+ "withPrice": 2
 }
