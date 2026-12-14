@@ -1,5 +1,5 @@
 {
- "at": 1797197789671,
+ "at": 1797257093260,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -11,7 +11,7 @@
   "Times of India (india)": 20,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
-  "Moneycontrol (markets)": 15,
+  "Moneycontrol (markets)": "failed: not well-formed (invalid token): line 6, column 305",
   "Economic Times (markets)": 40,
   "Mint (markets)": 35,
   "Business Standard (markets)": 35,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 197,
+ "new": 371,
  "bySection": {
-  "maritime": 15,
+  "maritime": 61,
   "india": 118,
-  "markets": 40,
-  "tech": 24
+  "markets": 127,
+  "tech": 65
  },
- "withPoints": 177,
- "withImage": 188,
+ "withPoints": 343,
+ "withImage": 336,
  "withPrice": 4
 }
