@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612051446">
-<link rel="stylesheet" href="glass.css?v=202612051446">
+<link rel="stylesheet" href="app.css?v=202612160540">
+<link rel="stylesheet" href="glass.css?v=202612160540">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -73,7 +73,6 @@
         <div class="hmain" id="homeMain"></div>
         <div class="hside"><div class="card" id="alerts"></div><div class="card" id="homeNews"></div></div>
       </div>
-      <div hidden><div id="bridge"></div><div id="nextStep"></div></div>
       <div class="sec-h"><div><h2>Charts and planning</h2><p class="small muted">Your years, ship types and ranks in detail, and a planner for your next contract.</p></div><label class="f" style="min-width:190px"><span>Charts for</span><select id="dFY"></select></label></div>
       <div class="grid2">
         <div class="card chart-card"><div class="ch"><div><h2>Years at a glance</h2><div class="small muted" id="yrsNote">Days outside India in each financial year against the NRI target.</div></div><div class="seg chartseg" id="segYears" role="group" aria-label="Chart style"><button type="button" data-m="rings" aria-pressed="false">Rings</button><button type="button" data-m="table" aria-pressed="false">Table</button></div></div><div class="chart-body" id="chRings"></div></div>
@@ -433,6 +432,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612051446"></script>
+<script src="app.js?v=202612160540"></script>
 </body>
 </html>

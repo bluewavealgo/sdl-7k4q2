@@ -142,22 +142,9 @@ label.f>span,div.f>span{font-weight:500}
 .filtertoggle{display:none}
 
 /* ---------- dashboard ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
-.bridge{border-radius:18px;padding:18px 20px;color:var(--rail-ink);background:radial-gradient(700px 300px at 90% -20%,#0d5c7a 0%,transparent 60%),linear-gradient(160deg,#04121f,#0a3350);display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
-.bridge .eyebrow{color:var(--rail-dim)}
-.big-status{font-family:var(--f-display);font-weight:800;font-size:2.8rem;line-height:1}
-.dial{width:100%;max-width:330px;margin:0 auto;display:block}
-.dial text{font-family:var(--f-mono)}
-.dial-legend{display:flex;justify-content:center;gap:14px;font-size:.72rem;color:var(--rail-dim)}
-.dial-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
-.kvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kv{background:#00000030;border-radius:10px;padding:8px 10px}
 .kv b{display:block;font-family:var(--f-mono);font-size:1.2rem;font-weight:500}
 .kv span{font-size:.7rem;color:var(--rail-dim);line-height:1.2;display:block}
-.nextstep{display:flex;flex-direction:column;gap:14px;padding:18px}
-.nextstep .msg{font-size:1.05rem;line-height:1.45}
-.nextstep .msg b{color:var(--accent)}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{background:var(--soft);border-radius:12px;padding:10px 12px;min-width:0}
 .tile b{display:block;font-family:var(--f-mono);font-size:1.35rem;font-weight:500}
 .tile span{font-size:.74rem;color:var(--muted)}
@@ -289,7 +276,6 @@ input.missing,select.missing{border-color:var(--warn);background:color-mix(in sr
 
 /* ---------- responsive ---------- */
 @media (max-width:1000px){
-  .hero,.grid2,.fy-b,.rules{grid-template-columns:1fr}
   .fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:760px){
@@ -318,7 +304,6 @@ input.missing,select.missing{border-color:var(--warn);background:color-mix(in sr
   .fgrid{grid-template-columns:1fr} .fgrid .s2{grid-column:auto}
   .chart-body{grid-template-columns:1fr}
   .chart-body svg{max-width:220px;margin:0 auto}
-  .kvs{grid-template-columns:repeat(3,minmax(0,1fr))}
   .filtertoggle{display:inline-flex}
   .filters.collapsible:not(.open) .f:not(.always){display:none}
   /* register becomes cards */
@@ -335,7 +320,6 @@ input.missing,select.missing{border-color:var(--warn);background:color-mix(in sr
 /* ---------- dashboard additions ---------- */
 .chartseg{flex-wrap:nowrap}
 .dialwrap{background:#020b14;border:1px solid #ffffff1a;border-radius:16px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px}
-.dial text{font-family:var(--f-mono)}
 .zone-legend{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .zone-legend span{display:inline-flex;align-items:center;gap:6px;font-size:.74rem;font-weight:600;padding:3px 10px;border-radius:999px}
 .zone-legend .z-red{background:#ff6b5c26;color:#ffb3aa}

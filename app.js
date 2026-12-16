@@ -231,7 +231,6 @@ function render(){
 }
 
 /* ---------- dashboard ---------- */
-function arcH(cx,cy,R,a0,a1){const p=a=>[cx+R*Math.cos(a),cy-R*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;}
 function renderDashboard(){
   renderHome();
   renderAlerts();renderRings();renderBars();renderDonuts();renderTimeline();
@@ -1119,7 +1118,6 @@ function renderCerts(){
   fillCertThumbs();
 }
 function scansOf(c){return (S.docs||[]).filter(d=>d.cert===c.id);}
-function hasScan(c){return (S.docs||[]).some(d=>d.cert===c.id);}
 async function fillCertThumbs(){await refreshLocal();for(const b of [...$("certList").querySelectorAll("[data-th]")]){const d=(S.docs||[]).find(x=>x.id===b.dataset.th);if(!d||!LOCAL.has(d.id))continue;try{const t=await thumbFor(d);if(t&&b.isConnected)b.innerHTML=`<img src="${t}" alt="">`;}catch(e){}}}
 function certId(c){const s=[c.kind,c.name,c.number||"",c.issued||""].join("|");let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return "cert-"+(h>>>0).toString(36);}
 function openCertForm(c){$("certForm").reset();$("ceErr").textContent="";$("ce_id").value=c?c.id:"";["name","kind","number","issuer","issued","expires","notes"].forEach(k=>{if(c)$("ce_"+k).value=c[k]||(k==="kind"?"other":"");});
