@@ -1,5 +1,5 @@
 {
- "at": 1797657183622,
+ "at": 1797682073911,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -8,7 +8,7 @@
   "Google News (maritime)": 40,
   "The Hindu (india)": 40,
   "India Today (india)": 20,
-  "Times of India (india)": 19,
+  "Times of India (india)": 20,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
   "Moneycontrol (markets)": 15,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 125,
+ "new": 154,
  "bySection": {
-  "maritime": 25,
-  "india": 66,
-  "markets": 18,
-  "tech": 16
+  "maritime": 14,
+  "india": 99,
+  "markets": 24,
+  "tech": 17
  },
- "withPoints": 118,
- "withImage": 100,
- "withPrice": 1
+ "withPoints": 133,
+ "withImage": 148,
+ "withPrice": 0
 }
