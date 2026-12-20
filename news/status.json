@@ -1,9 +1,9 @@
 {
- "at": 1797768994994,
+ "at": 1797787473119,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
-  "Splash247 (maritime)": "failed: HTTP Error 415: Unsupported Media Type",
+  "Splash247 (maritime)": 10,
   "Hellenic Shipping News (maritime)": 20,
   "Google News (maritime)": 39,
   "The Hindu (india)": 40,
@@ -16,7 +16,7 @@
   "Mint (markets)": 35,
   "Business Standard (markets)": 35,
   "BusinessLine (markets)": 40,
-  "Rushlane (tech)": "failed: HTTP Error 415: Unsupported Media Type",
+  "Rushlane (tech)": 8,
   "MotorBeam (tech)": 15,
   "CarToq (tech)": 30,
   "GaadiWaadi (tech)": 8,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 154,
+ "new": 114,
  "bySection": {
-  "maritime": 4,
-  "india": 113,
-  "markets": 23,
-  "tech": 14
+  "maritime": 5,
+  "india": 94,
+  "markets": 10,
+  "tech": 5
  },
- "withPoints": 132,
- "withImage": 150,
- "withPrice": 0
+ "withPoints": 97,
+ "withImage": 111,
+ "withPrice": 2
 }
