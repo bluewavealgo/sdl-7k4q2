@@ -1,14 +1,14 @@
 {
- "at": 1797831653812,
+ "at": 1797866491831,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
   "Splash247 (maritime)": 10,
   "Hellenic Shipping News (maritime)": 20,
-  "Google News (maritime)": 37,
+  "Google News (maritime)": 40,
   "The Hindu (india)": 40,
   "India Today (india)": 20,
-  "Times of India (india)": 20,
+  "Times of India (india)": 19,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
   "Moneycontrol (markets)": 15,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 198,
+ "new": 310,
  "bySection": {
-  "maritime": 49,
-  "india": 75,
-  "markets": 61,
-  "tech": 13
+  "maritime": 52,
+  "india": 119,
+  "markets": 81,
+  "tech": 58
  },
- "withPoints": 173,
- "withImage": 159,
- "withPrice": 0
+ "withPoints": 280,
+ "withImage": 273,
+ "withPrice": 8
 }
