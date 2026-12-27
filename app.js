@@ -65,18 +65,18 @@ const EXAMPLE={v:2,example:true,settings:{edge:true},fy:{},deleted:[],updatedAt:
  {id:"ex2",vessel:"LNG Example Aurora",type:"LNG Carrier",company:"Example Gas Carriers",fleet:"LNG Fleet",rank:"2nd Officer",flag:"Bahamas",on:"2025-12-06",off:"2026-05-10",left:"2025-12-05",arr:"2026-05-12",notes:"Example"},
  {id:"ex3",vessel:"MT Example Meridian",type:"Chemical Tanker",company:"Example Shipmanagement",fleet:"Tanker Fleet 2",rank:"Chief Officer",flag:"Panama",on:"2026-08-02",onIndia:true,onPort:"Mumbai (JNPT)",off:"2027-01-15",offPort:"Houston",arr:"2027-01-17",notes:"Example · sign-off planned"}]};
 let S;
-function adopt(o){S={v:2,example:false,settings:Object.assign({edge:true},o.settings||{}),fy:o.fy||{},contracts:(o.contracts||[]).map(c=>Object.assign({company:"",fleet:"",flag:"",registry:""},c)),deleted:Array.isArray(o.deleted)?o.deleted:[],certs:Array.isArray(o.certs)?o.certs:[],docs:Array.isArray(o.docs)?o.docs:[],folders:Array.isArray(o.folders)?o.folders:[],updatedAt:+o.updatedAt||0};}
-function snapshot(){return {v:2,app:"sea-days-ledger",settings:S.settings,fy:S.fy,contracts:S.contracts,certs:S.certs||[],docs:S.docs||[],folders:S.folders||[],deleted:S.deleted||[],updatedAt:S.updatedAt||0};}
+function adopt(o){S={v:2,example:false,settings:Object.assign({edge:true},o.settings||{}),fy:o.fy||{},contracts:(o.contracts||[]).map(c=>Object.assign({company:"",fleet:"",flag:"",registry:""},c)),deleted:Array.isArray(o.deleted)?o.deleted:[],certs:Array.isArray(o.certs)?o.certs:[],docs:Array.isArray(o.docs)?o.docs:[],folders:Array.isArray(o.folders)?o.folders:[],trips:Array.isArray(o.trips)?o.trips:[],updatedAt:+o.updatedAt||0};}
+function snapshot(){return {v:2,app:"sea-days-ledger",settings:S.settings,fy:S.fy,contracts:S.contracts,certs:S.certs||[],docs:S.docs||[],folders:S.folders||[],trips:S.trips||[],deleted:S.deleted||[],updatedAt:S.updatedAt||0};}
 let saveQ=Promise.resolve();
 function saveLocal(){if(S.example)return;S.updatedAt=Date.now();const j=JSON.stringify(snapshot());saveQ=saveQ.then(()=>storeLedger(j)).catch(()=>{});updateSyncUI();}
 /* the ledger is kept on the device only in encrypted form */
 async function storeLedger(json){if(!MK)return;lsSet("sdlLedgerEnc",b64(await aesEnc(MK,TE.encode(json))));try{localStorage.removeItem("seaDaysLedger");}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(lsGet("seaDaysLedger"));if(o&&Array.isArray(o.contracts))return o;}catch(e){}return null;}
-function leaveExample(){if(S.example)S={v:2,example:false,settings:{edge:S.settings.edge!==false},fy:{},contracts:[],certs:[],docs:[],folders:[],deleted:[],updatedAt:0};}
+function leaveExample(){if(S.example)S={v:2,example:false,settings:{edge:S.settings.edge!==false},fy:{},contracts:[],certs:[],docs:[],folders:[],trips:[],deleted:[],updatedAt:0};}
 /* combine another copy into S: newest edit of each contract wins, deletions carry over, nothing is wiped */
 function merge(o){
   if(S.example)leaveExample();
-  S.certs=S.certs||[];S.docs=S.docs||[];S.folders=S.folders||[];const before=JSON.stringify([S.contracts,S.fy,S.deleted,S.certs,S.docs,S.folders]);
+  S.certs=S.certs||[];S.docs=S.docs||[];S.folders=S.folders||[];S.trips=S.trips||[];const before=JSON.stringify([S.contracts,S.fy,S.deleted,S.certs,S.docs,S.folders,S.trips]);
   const tomb={},tn={};(S.deleted||[]).concat(Array.isArray(o.deleted)?o.deleted:[]).forEach(d=>{if(d&&d.id){tomb[d.id]=Math.max(tomb[d.id]||0,+d.u||0);if(d.n)tn[d.id]=Math.max(tn[d.id]||0,+d.n);}});
   const m={};S.contracts.concat((o.contracts||[]).map(c=>Object.assign({company:"",fleet:"",flag:"",registry:""},c))).forEach(c=>{if(!c||!c.id)return;const p=m[c.id];if(!p||(+c.u||0)>(+p.u||0))m[c.id]=c;});
   S.contracts=Object.values(m).filter(c=>!(tomb[c.id]&&tomb[c.id]>=(+c.u||0)));
@@ -86,11 +86,13 @@ function merge(o){
   S.docs=Object.values(dm).filter(c=>!(tomb[c.id]&&tomb[c.id]>=(+c.u||0)));
   const fm={};S.folders.concat(Array.isArray(o.folders)?o.folders:[]).forEach(c=>{if(!c||!c.id)return;const p=fm[c.id];if(!p||(+c.u||0)>(+p.u||0))fm[c.id]=c;});
   S.folders=Object.values(fm).filter(c=>!(tomb[c.id]&&tomb[c.id]>=(+c.u||0)));
+  const tm={};S.trips.concat(Array.isArray(o.trips)?o.trips:[]).forEach(c=>{if(!c||!c.id)return;const p=tm[c.id];if(!p||(+c.u||0)>(+p.u||0))tm[c.id]=c;});
+  S.trips=Object.values(tm).filter(c=>!(tomb[c.id]&&tomb[c.id]>=(+c.u||0)));
   S.deleted=Object.entries(tomb).map(([id,u])=>tn[id]?{id,u,n:tn[id]}:{id,u}).slice(-500);
   const newer=(+o.updatedAt||0)>(+S.updatedAt||0);
   Object.entries(o.fy||{}).forEach(([k,v])=>{S.fy[k]=newer?Object.assign({},S.fy[k],v):Object.assign({},v,S.fy[k]);});
   if(newer&&o.settings)S.settings=Object.assign({},S.settings,o.settings);
-  return before!==JSON.stringify([S.contracts,S.fy,S.deleted,S.certs,S.docs,S.folders]);
+  return before!==JSON.stringify([S.contracts,S.fy,S.deleted,S.certs,S.docs,S.folders,S.trips]);
 }
 
 /* ======================= day-count engine ======================= */
@@ -105,11 +107,14 @@ function ranges(c,edge){
   else if(arr!=null){out.push([on!=null?on:arr,arr-e1]);}
   return out.filter(r=>r[1]>=r[0]);
 }
+/* a trip abroad that is not sea service (holiday, family visit): only its passport dates count, for days outside India */
+function tripRange(t,edge){const l=dn(t.left),a=dn(t.arr),e1=edge?1:0;if(l==null)return null;const e=a!=null?a-e1:Math.max(TODAY,l);return e>=l+e1?[l+e1,e]:null;}
 function overlap(a,b,s,e){const x=Math.max(a,s),y=Math.min(b,e);return y>=x?y-x+1:0;}
 function shipDaysIn(c,f){const sp=shipSpan(c);if(!sp)return 0;return f!=null?overlap(sp[0],sp[1],fyStart(f),fyEnd(f)):sp[1]-sp[0]+1;}
 function compute(){
   const edge=S.settings.edge!==false;let minD=Infinity,maxD=TODAY;
   S.contracts.forEach(c=>["left","on","off","arr"].forEach(k=>{const v=dn(c[k]);if(v!=null){minD=Math.min(minD,v);maxD=Math.max(maxD,v);}}));
+  (S.trips||[]).forEach(t=>["left","arr"].forEach(k=>{const v=dn(t[k]);if(v!=null){minD=Math.min(minD,v);maxD=Math.max(maxD,v);}}));
   const fyset=new Set();let dataFrom=null,dataTo=null;
   if(minD!==Infinity){dataFrom=fyOf(minD);dataTo=Math.max(fyOf(maxD),fyOf(TODAY));for(let f=dataFrom;f<=dataTo;f++)fyset.add(f);}else fyset.add(fyOf(TODAY));
   Object.keys(S.fy).forEach(k=>{if(S.fy[k]&&S.fy[k].india!=null&&S.fy[k].india!=="")fyset.add(+k);});
@@ -118,6 +123,7 @@ function compute(){
   const out=new Uint8Array(len),ship=new Uint8Array(len);
   S.contracts.forEach(c=>{ranges(c,edge).forEach(([s,e])=>{for(let d=Math.max(s,lo);d<=Math.min(e,hi);d++)out[d-lo]=1;});
     const sp=c.coastal?null:shipSpan(c);if(sp)for(let d=Math.max(sp[0],lo);d<=Math.min(sp[1],hi);d++)ship[d-lo]=1;});
+  (S.trips||[]).forEach(t=>{const r=tripRange(t,edge);if(r)for(let d=Math.max(r[0],lo);d<=Math.min(r[1],hi);d++)out[d-lo]=1;});
   const res={};
   fys.forEach(f=>{
     const s=fyStart(f),e=fyEnd(f),days=e-s+1,inData=dataFrom!=null&&f>=dataFrom&&f<=dataTo;
@@ -352,6 +358,7 @@ function partLine(c){const a=[];if(c.officialNo)a.push("Off. No. "+esc(c.officia
   return (a.length?a.join(" · "):'<span class="muted">—</span>')+(c.watch?`<span class="sub">${esc(c.watch)}</span>`:"");}
 let totKey="type";
 function renderShips(){
+  renderTrips();
   const fF=$("fFY").value?+$("fFY").value:null,list=filtered();
   const n=["fFY","fType","fRank","fCompany","fFleet","fFlag"].map(id=>$(id).value).concat($("fVessel").value.trim()).filter(Boolean).length;
   $("sFilterToggle").textContent=n?`Filters (${n})`:"More filters";
@@ -376,6 +383,79 @@ function renderShips(){
   const label={type:"Ship type",rank:"Rank",company:"Company",fleet:"Fleet",flag:"Flag"}[totKey];
   $("totTable").innerHTML=rows.length?`<thead><tr><th>${label}</th><th class="n">Contracts</th><th class="n">Years</th><th class="n">Days</th><th class="n">Y M D</th><th class="n">Propelling</th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td style="min-width:160px">${esc(k)}<div class="bar"><i style="width:${v.d/max*100}%;--tc:${totKey==="type"?typeColor(k):"var(--sea)"}"></i></div></td><td class="n">${v.n}</td><td class="n">${yrs(v.d)}</td><td class="n">${nf(v.d)}</td><td class="n">${approx(v.d)}</td><td class="n">${nf(v.p)||"—"}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td class="n">${rows.reduce((s,r)=>s+r[1].n,0)}</td><td class="n">${yrs(T)}</td><td class="n">${nf(T)}</td><td class="n">${approx(T)}</td><td class="n">${nf(rows.reduce((s,r)=>s+r[1].p,0))||"—"}</td></tr></tfoot>`:`<tbody><tr><td class="empty">Nothing to total.</td></tr></tbody>`;
 }
+
+
+/* ======================= trips abroad (not sea service) ======================= */
+let pendingTDel=null;
+function tripDays(t){const r=tripRange(t,S.settings.edge!==false);return r?r[1]-r[0]+1:0;}
+function renderTrips(){
+  const T=(S.trips||[]).slice().sort((a,b)=>(dn(b.left)||0)-(dn(a.left)||0));
+  $("tripTable").innerHTML=T.length?`<thead><tr><th>Trip</th><th>Left India</th><th>Back in India</th><th class="n">Days outside India</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td data-l="Trip"><b>🏝 ${esc(t.name||"Trip abroad")}</b><span class="sub">Not sea service${t.notes?" · "+esc(t.notes):""}</span></td><td data-l="Left India" class="mono">${fmt(dn(t.left))}</td><td data-l="Back in India" class="mono">${t.arr?fmt(dn(t.arr)):'<span class="pill plan">abroad</span>'}</td><td data-l="Days outside India" class="n">${tripDays(t)}</td><td><div class="row-act"><button type="button" class="btn-sm" data-tedit="${esc(t.id)}">Edit</button><button type="button" class="btn-sm btn-danger" data-tdel="${esc(t.id)}">${pendingTDel===t.id?"Tap again to delete":"Delete"}</button></div></td></tr>`).join("")}</tbody>`:`<tbody><tr><td class="empty">No trips yet. Add holidays or other travel outside India here.</td></tr></tbody>`;
+}
+function openTrip(t){$("tripForm").hidden=false;$("t_id").value=t?t.id:"";$("t_name").value=t?t.name||"":"";$("t_left").value=t?t.left||"":"";$("t_arr").value=t?t.arr||"":"";$("t_notes").value=t?t.notes||"":"";$("t_name").focus();}
+$("tripAdd").addEventListener("click",()=>openTrip(null));
+$("tripCancel").addEventListener("click",()=>{$("tripForm").hidden=true;});
+$("tripForm").addEventListener("submit",e=>{e.preventDefault();
+  const name=$("t_name").value.trim(),left=$("t_left").value,arr=$("t_arr").value;
+  if(!name||!left){toast("Enter where you went and the date you left India.");return;}
+  if(arr&&arr<left){toast("The date back in India is before the date you left.");return;}
+  if(S.example)leaveExample();S.trips=S.trips||[];const id=$("t_id").value;let t=id&&S.trips.find(x=>x.id===id);
+  if(!t){t={id:"trip-"+uid()};S.trips.push(t);}Object.assign(t,{name,left,arr,notes:$("t_notes").value.trim(),u:Date.now()});
+  $("tripForm").hidden=true;saveLocal();render();toast("Trip saved. It counts as days outside India, not as sea service.");});
+$("tripTable").addEventListener("click",e=>{const ed=e.target.closest("[data-tedit]"),del=e.target.closest("[data-tdel]");
+  if(ed){openTrip((S.trips||[]).find(x=>x.id===ed.dataset.tedit));return;}
+  if(del){const id=del.dataset.tdel;if(pendingTDel!==id){pendingTDel=id;renderTrips();setTimeout(()=>{if(pendingTDel===id){pendingTDel=null;renderTrips();}},4000);return;}
+    pendingTDel=null;S.trips=(S.trips||[]).filter(x=>x.id!==id);(S.deleted=S.deleted||[]).push({id,u:Date.now()});saveLocal();render();toast("Trip deleted");}});
+
+/* ======================= add from a CDC & passport data file ======================= */
+let LIMP=null;
+const LF=[["rank","Rank"],["imo","IMO"],["officialNo","Official no."],["flag","Flag"],["registry","Port of registry"],["on","Sign-on"],["onPort","Sign-on port"],["onIndia","Indian-port sign-on"],["off","Sign-off"],["offPort","Sign-off port"],["offIndia","Indian-port sign-off"],["left","Left India"],["arr","Back in India"],["tradeArea","Trade area"],["gt","GT"],["propulsionKw","kW"]];
+const lval=(k,v)=>typeof v==="boolean"?(v?"Yes":"No"):(["on","off","left","arr"].includes(k)&&v?fmt(dn(v)):(v===""||v==null?"—":String(v)));
+function lShip(a,b){return a.imo&&b.imo?String(a.imo)===String(b.imo):normName(a.vessel)===normName(b.vessel);}
+function planLedger(){const used=new Set();
+  const cons=LIMP.contracts.map(r=>{const on=dn(r.on);
+    const ex=S.example?null:S.contracts.filter(c=>!used.has(c.id)&&lShip(c,r)&&dn(c.on)!=null&&on!=null&&Math.abs(dn(c.on)-on)<=3).sort((a,b)=>Math.abs(dn(a.on)-on)-Math.abs(dn(b.on)-on))[0]||null;
+    if(!ex)return {r,ex:null,ch:[],status:"new"};used.add(ex.id);
+    const ch=LF.filter(([k])=>r[k]!==undefined&&r[k]!==""&&r[k]!==null&&(typeof r[k]==="boolean"?!!ex[k]!==r[k]:String(ex[k]??"")!==String(r[k]))).map(([k,l])=>({k,l,from:ex[k],to:r[k]}));
+    return {r,ex,ch,status:ch.length?"update":"same"};});
+  const trips=LIMP.trips.map(r=>{const ex=S.example?null:(S.trips||[]).find(t=>dn(t.left)!=null&&Math.abs(dn(t.left)-dn(r.left))<=1);
+    if(!ex)return {r,ex:null,ch:[],status:"new"};const ch=[["name","Where"],["arr","Back in India"],["notes","Notes"]].filter(([k])=>r[k]&&String(ex[k]||"")!==String(r[k])).map(([k,l])=>({k,l,from:ex[k],to:r[k]}));return {r,ex,ch,status:ch.length?"update":"same"};});
+  return {cons,trips};}
+function renderLedgerImport(){
+  const body=$("lImpBody");if(!LIMP){body.hidden=true;body.innerHTML="";return;}body.hidden=false;
+  const P=planLedger(),all=P.cons.concat(P.trips),nNew=all.filter(x=>x.status==="new").length,nUp=all.filter(x=>x.status==="update").length,nSame=all.length-nNew-nUp;
+  const pill=x=>x.status==="new"?'<span class="pill NR">New</span>':x.status==="update"?`<span class="pill RNOR">${x.ch.length} change${x.ch.length===1?"":"s"}</span>`:'<span class="pill UNK">Up to date</span>';
+  const chl=x=>x.ch.length?`<div class="small" style="margin-top:4px">${x.ch.map(c=>`${esc(c.l)}: <span class="muted">${esc(lval(c.k,c.from))}</span> → <b>${esc(lval(c.k,c.to))}</b>`).join("<br>")}</div>`:"";
+  body.innerHTML=`<div style="display:flex;flex-direction:column;gap:14px">
+    <div><b>${LIMP.contracts.length} CDC contract${LIMP.contracts.length===1?"":"s"}</b>${LIMP.trips.length?` and <b>${LIMP.trips.length} trip${LIMP.trips.length===1?"":"s"} abroad</b>`:""} in ${esc(LIMP.name)}.</div>
+    <div class="chips"><span class="pill NR">${nNew} new</span><span class="pill RNOR">${nUp} to update</span><span class="pill UNK">${nSame} already up to date</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>CDC</th><th>Ship</th><th>Sign-on → sign-off</th><th>Passport</th><th>Result</th></tr></thead><tbody>
+    ${P.cons.map(x=>`<tr><td class="mono">${esc(x.r.cdc||"")}</td><td><b>${esc(x.r.vessel)}</b><span class="sub">${esc(x.r.rank||"")}</span></td><td class="mono">${fmt(dn(x.r.on))} → ${x.r.off?fmt(dn(x.r.off)):"onboard"}<span class="sub">${esc(x.r.onPort||"")}${x.r.onIndia?" (India)":""} → ${esc(x.r.offPort||"")}</span></td><td class="mono">${x.r.left?fmt(dn(x.r.left)):"(same stay)"} → ${x.r.arr?fmt(dn(x.r.arr)):"(continues)"}</td><td>${pill(x)}${chl(x)}</td></tr>`).join("")}
+    ${P.trips.map(x=>`<tr><td>🏝</td><td><b>${esc(x.r.name)}</b><span class="sub">Trip abroad · not sea service</span></td><td class="muted">—</td><td class="mono">${fmt(dn(x.r.left))} → ${x.r.arr?fmt(dn(x.r.arr)):"abroad"}</td><td>${pill(x)}${chl(x)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="small muted" style="margin:0">Matching: same ship and a sign-on within 3 days. CDC dates and passport dates in the file replace what's in the app for matched contracts. Company, fleet, ship type and documents you entered are kept.</p>
+    <div class="actions"><button type="button" class="btn-primary" id="lImpGo"${nNew+nUp?"":" disabled"}>${nNew+nUp?`Save: ${[nNew?nNew+" new":"",nUp?nUp+" updated":""].filter(Boolean).join(", ")}`:"Nothing to change"}</button><button type="button" class="btn-ghost" id="lImpCancel">Close</button></div></div>`;
+  $("lImpCancel").onclick=()=>{LIMP=null;renderLedgerImport();};
+  $("lImpGo").onclick=()=>{if(S.example)leaveExample();const now=Date.now(),Q=planLedger();let nC=0,uC=0,nT=0,uT=0;
+    Q.cons.forEach(x=>{const r=x.r;
+      if(x.status==="new"){const c={id:"cdc-"+(r.imo||normName(r.vessel))+"-"+r.on,vessel:r.vessel,type:r.type||"",company:"",fleet:"",rank:r.rank||"",imo:r.imo||"",flag:r.flag||"",registry:r.registry||"",officialNo:r.officialNo||"",gt:r.gt||"",tradeArea:r.tradeArea||"",propulsionKw:r.propulsionKw||"",propellingDays:"",watch:"",on:r.on,off:r.off||"",left:r.left||"",arr:r.arr||"",onIndia:!!r.onIndia,offIndia:!!r.offIndia,onPort:r.onPort||"",offPort:r.offPort||"",coastal:false,notes:r.cdc?"CDC entry "+r.cdc:"",source:"CDC + passport file",u:now};
+        S.contracts.push(c);nC++;}
+      else if(x.status==="update"){x.ch.forEach(c=>{x.ex[c.k]=c.to;if((c.k==="left"||c.k==="arr")&&x.ex.passEst){delete x.ex.passEst[c.k];if(!Object.keys(x.ex.passEst).length)delete x.ex.passEst;}});x.ex.u=now;uC++;}});
+    S.trips=S.trips||[];
+    Q.trips.forEach(x=>{if(x.status==="new"){S.trips.push({id:"trip-"+x.r.left+"-"+uid().slice(0,4),name:x.r.name,left:x.r.left,arr:x.r.arr||"",notes:x.r.notes||"",u:now});nT++;}
+      else if(x.status==="update"){x.ch.forEach(c=>x.ex[c.k]=c.to);x.ex.u=now;uT++;}});
+    LIMP=null;saveLocal();render();renderLedgerImport();
+    toast(`Saved: ${nC} contract${nC===1?"":"s"} added, ${uC} updated${nT+uT?`, ${nT+uT} trip${nT+uT===1?"":"s"} abroad`:""}. Press Sync to save to your account.`,8000);location.hash="ships";};
+}
+$("ledgerFile").addEventListener("change",async e=>{const file=e.target.files[0];e.target.value="";if(!file)return;
+  try{const o=JSON.parse(await file.text());
+    if(!o||o.app!=="sea-days-ledger-import"||!Array.isArray(o.contracts))throw new Error("format");
+    const okD=v=>!v||/^\d{4}-\d{2}-\d{2}$/.test(v);
+    const contracts=o.contracts.filter(c=>c&&c.vessel&&okD(c.on)&&c.on&&okD(c.off)&&okD(c.left)&&okD(c.arr));
+    const trips=(Array.isArray(o.trips)?o.trips:[]).filter(t=>t&&t.name&&t.left&&okD(t.left)&&okD(t.arr));
+    if(!contracts.length&&!trips.length)throw new Error("empty");
+    LIMP={name:file.name,contracts,trips};renderLedgerImport();$("lImpBody").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(err){LIMP=null;renderLedgerImport();toast("This isn't a Sea Days Ledger data file.",5000);}});
 
 /* ---------- contract form ---------- */
 fillSelect($("c_type"),[["","Select…"]].concat(TYPES.map(t=>[t,t])));
@@ -1014,9 +1094,11 @@ function renderTimeline(){
     r.cells.forEach((c,d)=>{if(!run||run.c!==c){flush(d);run={c,s:d};}});flush(r.cells.length);
     S.contracts.forEach(c=>{const sp=shipSpan(c);if(!sp)return;const a=Math.max(sp[0],r.s),b=Math.min(sp[1],r.e);if(b<a)return;const x=padL+(a-r.s)*dw,w=Math.max(2,(b-a+1)*dw);
       g+=`<g class="mark" data-tip="${esc(`${c.vessel} · ${c.rank||""}\nCDC ${fmt(dn(c.on))} → ${c.off?fmt(dn(c.off)):"onboard"}\n${b-a+1} days in this year`)}"><rect x="${x}" y="${y0+6}" width="${w}" height="14" rx="3" fill="${typeColor(c.type)}"/>${w>70?`<text x="${x+4}" y="${y0+16}" font-size="9" fill="#fff">${esc(String(c.vessel).slice(0,Math.floor(w/6)))}</text>`:""}</g>`;});
+    (S.trips||[]).forEach(t=>{const l=dn(t.left),a2=dn(t.arr);if(l==null)return;const a=Math.max(l,r.s),b=Math.min(a2!=null?a2:TODAY,r.e);if(b<a)return;const x=padL+(a-r.s)*dw,w=Math.max(2,(b-a+1)*dw);
+      g+=`<g class="mark" data-tip="${esc(`${t.name||"Trip abroad"} · not sea service\nPassport ${fmt(l)} → ${a2!=null?fmt(a2):"abroad"}`)}"><rect x="${x}" y="${y0+6}" width="${w}" height="14" rx="3" fill="#e2a33a" stroke="#b9791a" stroke-dasharray="3 2"/>${w>40?`<text x="${x+3}" y="${y0+16}" font-size="9" fill="#3b2500">${esc(String(t.name||"Trip").slice(0,Math.floor(w/6)))}</text>`:""}</g>`;});
     g+=`</g>`;});
   const T=TODAY;fys.forEach((f,i)=>{const r=C.res[f];if(T>=r.s&&T<=r.e){const x=padL+(T-r.s)*dw;g+=`<line x1="${x}" x2="${x}" y1="${8+i*rowH}" y2="${8+i*rowH+36}" stroke="var(--accent)" stroke-width="2"/><text x="${x+3}" y="${8+i*rowH+4}" font-size="8.5" fill="var(--accent)">today</text>`;}});
-  $("chTimeline").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:600px" role="img" aria-label="Timeline of contracts by financial year">${g}</svg><div class="legend" style="margin-top:6px"><span><i style="background:var(--sea)"></i>Outside India</span><span><i style="background:var(--plan)"></i>Planned outside</span><span><i style="background:var(--land)"></i>In India</span><span>Bars above = contracts, coloured by ship type</span></div>`;
+  $("chTimeline").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:600px" role="img" aria-label="Timeline of contracts by financial year">${g}</svg><div class="legend" style="margin-top:6px"><span><i style="background:var(--sea)"></i>Outside India</span><span><i style="background:var(--plan)"></i>Planned outside</span><span><i style="background:var(--land)"></i>In India</span><span>Bars above = contracts, coloured by ship type</span><span><i style="background:#e2a33a"></i>Trip abroad (not sea service)</span></div>`;
 }
 $("tlYears").addEventListener("change",renderTimeline);
 

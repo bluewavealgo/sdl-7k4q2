@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612160540">
-<link rel="stylesheet" href="glass.css?v=202612160540">
+<link rel="stylesheet" href="app.css?v=202612271655">
+<link rel="stylesheet" href="glass.css?v=202612271655">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -179,6 +179,20 @@
       </div>
       <div class="sumrow" id="shipTiles"></div>
       <div class="card"><div class="tbl-wrap cards"><table class="reg" id="ctable"></table></div></div>
+      <div class="card" id="tripCard">
+        <div class="card-h"><div><h2>Trips abroad <span class="muted" style="font-weight:500;font-size:.85rem">· not sea service</span></h2><p class="small muted" style="margin:2px 0 0">Holidays and other travel outside India. They count as days outside India for NRI, but not as sea service.</p></div><button type="button" class="btn-sm" id="tripAdd">+ Add trip</button></div>
+        <form class="card-b" id="tripForm" hidden novalidate>
+          <input type="hidden" id="t_id">
+          <div class="fgrid">
+            <label class="f s2"><span>Where *</span><input id="t_name" placeholder="Family holiday – Dubai" autocomplete="off"></label>
+            <label class="f"><span>Left India (passport) *</span><input id="t_left" type="date"></label>
+            <label class="f"><span>Back in India (passport)</span><input id="t_arr" type="date"></label>
+            <label class="f s2"><span>Notes</span><input id="t_notes" autocomplete="off"></label>
+          </div>
+          <div class="actions" style="margin-top:10px"><button type="submit" class="btn-primary btn-sm">Save trip</button><button type="button" class="btn-ghost btn-sm" id="tripCancel">Cancel</button></div>
+        </form>
+        <div class="tbl-wrap cards"><table class="reg" id="tripTable"></table></div>
+      </div>
       <div class="card">
         <div class="card-h"><h2>Totals</h2><div class="seg" id="totSeg" role="group" aria-label="Totals by"><button type="button" data-k="type" aria-pressed="true">Ship type</button><button type="button" data-k="rank" aria-pressed="false">Rank</button><button type="button" data-k="company" aria-pressed="false">Company</button><button type="button" data-k="fleet" aria-pressed="false">Fleet</button><button type="button" data-k="flag" aria-pressed="false">Flag</button></div></div>
         <div class="tbl-wrap"><table id="totTable"></table></div>
@@ -199,6 +213,12 @@
         <div class="actions"><label class="btn btn-primary" for="profilePdf" id="pickLbl">Choose profile PDF</label><input type="file" id="profilePdf" accept="application/pdf,.pdf" hidden><span class="small muted" id="upState"></span></div>
       </div>
       <div class="card card-b" id="pImpBody" hidden></div>
+      <div class="card card-b" style="display:flex;flex-direction:column;gap:10px">
+        <h2 style="margin:0">Add from a CDC &amp; passport file</h2>
+        <p class="small muted" style="margin:0">If you were given a Sea Days Ledger data file (<code>.json</code>) with your CDC entries, passport dates and trips abroad, choose it here. It's read on this device only. You'll see every change before anything is saved, and nothing is added twice.</p>
+        <div class="actions"><label class="btn" for="ledgerFile">Choose data file</label><input type="file" id="ledgerFile" accept="application/json,.json" hidden></div>
+      </div>
+      <div class="card card-b" id="lImpBody" hidden></div>
     </section>
 
     <!-- COMPLETE DETAILS -->
@@ -432,6 +452,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612160540"></script>
+<script src="app.js?v=202612271655"></script>
 </body>
 </html>
