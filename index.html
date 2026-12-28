@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612281616">
-<link rel="stylesheet" href="glass.css?v=202612281616">
+<link rel="stylesheet" href="app.css?v=202612281704">
+<link rel="stylesheet" href="glass.css?v=202612281704">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -316,8 +316,8 @@
       <div class="card"><div class="tbl-wrap sheet-wrap"><table class="sheet" id="sheet"></table></div></div>
     </section>
     <div class="viewer" id="docViewer" hidden role="dialog" aria-modal="true" aria-labelledby="dvTitle">
-      <div class="viewer-bar"><b id="dvTitle"></b><span class="dv-count" id="dvCount"></span><div class="row-act"><button type="button" class="btn-sm" id="dvPrev" aria-label="Previous document">‹ Prev</button><button type="button" class="btn-sm" id="dvNext" aria-label="Next document">Next ›</button><button type="button" class="btn-sm" id="dvShare">Share</button><button type="button" class="btn-sm" id="dvSave">Save to device</button><button type="button" class="btn-sm btn-primary" id="dvClose">Close</button></div></div>
-      <div class="viewer-body" id="dvBody"></div>
+      <div class="viewer-bar"><b id="dvTitle"></b><span class="dv-count" id="dvCount"></span><div class="row-act"><button type="button" class="btn-sm" id="dvFiles" aria-expanded="false" aria-controls="dvList">☰ Files</button><button type="button" class="btn-sm" id="dvPrev" aria-label="Previous document">‹ Prev</button><button type="button" class="btn-sm" id="dvNext" aria-label="Next document">Next ›</button><button type="button" class="btn-sm" id="dvShare">Share</button><button type="button" class="btn-sm" id="dvSave">Save to device</button><button type="button" class="btn-sm btn-primary" id="dvClose">Close</button></div></div>
+      <div class="viewer-main"><aside class="dv-list" id="dvList" hidden><input type="search" id="dvQ" placeholder="Find a file…" autocomplete="off"><div id="dvItems"></div></aside><div class="viewer-body" id="dvBody"></div></div>
     </div>
 
     <!-- NOTICES -->
@@ -453,6 +453,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612281616"></script>
+<script src="app.js?v=202612281704"></script>
 </body>
 </html>

@@ -1453,6 +1453,7 @@ async function renderDocs(){
   const subs=q?[]:kids(CUR);fbox.className="folders "+LAYOUT.docs;fbox.hidden=!subs.length;
   fbox.innerHTML=subs.map(f=>{const n=countIn(f.id),k=kids(f.id).length;return `<button type="button" class="folder" data-fid="${esc(f.id)}"><span class="fi">📁</span><span><b>${esc(f.name)}</b><small>${n} file${n===1?"":"s"}${k?` · ${k} folder${k===1?"":"s"}`:""}</small></span></button>`;}).join("");
   const shipName=d=>{const c=d.ship&&S.contracts.find(x=>x.id===d.ship);return c?c.vessel:"";};
+  setTimeout(setViewAllCount,0);
   const list=all.filter(d=>(q?(d.name+" "+d.cat+" "+(d.notes||"")+" "+shipName(d)+" "+(d.number||"")+" "+fPathName(d.folder)).toLowerCase().includes(q):(d.folder||"")===CUR)).sort((a,b)=>DOC_CATS.indexOf(a.cat)-DOC_CATS.indexOf(b.cat)||String(a.name).localeCompare(String(b.name)));
   if(!all.length){$("docList").innerHTML='<div class="card empty" style="grid-column:1/-1">No documents yet. Tap <b>+ Add document</b> to take a photo or choose a scan or PDF.</div>';renderDocBadge();return;}
   $("docList").className="doc-grid "+LAYOUT.docs+(SELECTING?" selecting":"");
@@ -1488,18 +1489,47 @@ $("dvPrev").addEventListener("click",()=>stepView(-1));$("dvNext").addEventListe
 document.addEventListener("keydown",e=>{if($("docViewer").hidden)return;if(e.key==="ArrowLeft")stepView(-1);if(e.key==="ArrowRight")stepView(1);});
 let tx0=null;$("dvBody").addEventListener("touchstart",e=>{tx0=e.touches.length===1?e.touches[0].clientX:null;},{passive:true});
 $("dvBody").addEventListener("touchend",e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>70&&$("dvBody").scrollWidth<=$("dvBody").clientWidth+4)stepView(dx<0?1:-1);},{passive:true});
-$("docViewAll").addEventListener("click",async()=>{await refreshLocal();const q=$("docQ").value.trim(),set=CUR?descendants(CUR):null;
-  const l=q?shownDocs():(S.docs||[]).filter(d=>LOCAL.has(d.id)&&(!set||set.has(d.folder))).sort((a,b)=>fPathName(a.folder).localeCompare(fPathName(b.folder))||String(a.name).localeCompare(String(b.name)));if(!l.length){toast("No documents on this device to view yet. Press Sync while online.");return;}viewList(l,l[0]);});
+/* View all: every file here and in the folders below, in the same order as the screen */
+const docSort=(a,b)=>DOC_CATS.indexOf(a.cat)-DOC_CATS.indexOf(b.cat)||String(a.name).localeCompare(String(b.name));
+function viewAllList(){const q=$("docQ").value.trim(),ok=d=>LOCAL.has(d.id)||d.chunks;
+  if(q)return [...$("docList").querySelectorAll(".doc")].map(c=>(S.docs||[]).find(x=>x.id===c.dataset.id)).filter(d=>d&&ok(d));
+  const out=[],walk=fid=>{(S.docs||[]).filter(d=>(d.folder||"")===fid&&ok(d)).sort(docSort).forEach(d=>out.push(d));kids(fid).forEach(f=>walk(f.id));};walk(CUR||"");return out;}
+function setViewAllCount(){const n=S.example?0:viewAllList().length;$("docViewAll").textContent=n?`View all (${n})`:"View all";$("docViewAll").disabled=!n;}
+$("docViewAll").addEventListener("click",async()=>{await refreshLocal();const l=viewAllList();if(!l.length){toast("No documents here yet.");return;}viewList(l,l[0]);});
+async function fetchDocNow(d){const f=await fbReady(),u=f.auth.currentUser;if(!u)throw new Error("signin");const col=f.db.collection("users").doc(u.uid).collection("files"),parts=[];
+  for(let i=0;i<d.chunks;i++){const sn=await col.doc(d.id+"_"+i).get();if(!sn.exists)throw new Error("part");parts.push(unb64(sn.data().d));if(VIEWING===d)dvMsg(`Downloading ${d.name} from your account… ${Math.round((i+1)/d.chunks*100)}%`,true);}
+  await rawPut(d.id,new Blob(parts,{type:d.enc?"application/octet-stream":d.type}));LOCAL.add(d.id);}
+function dvMsg(t,spin){$("dvBody").innerHTML=`<div class="dv-msg">${spin?'<div class="sp"></div>':""}<div>${esc(t)}</div></div>`;}
+function renderDvList(){const q=($("dvQ").value||"").trim().toLowerCase();let last=null,html="";
+  VLIST.forEach((d,i)=>{if(q&&!(d.name+" "+(d.cat||"")+" "+fPathName(d.folder)).toLowerCase().includes(q))return;const fp=fPathName(d.folder)||"Top level";
+    if(fp!==last){html+=`<div class="dv-folder">📁 ${esc(fp)}</div>`;last=fp;}
+    html+=`<button type="button" class="dv-it ${i===VIDX?"on":""} ${LOCAL.has(d.id)?"":"away"}" data-vi="${i}"><b>${esc(d.name)}</b><small>${esc(d.cat||"")}${d.pages?` · ${d.pages} page${d.pages>1?"s":""}`:""}</small></button>`;});
+  $("dvItems").innerHTML=html||'<div class="dv-msg">No file matches.</div>';const on=$("dvItems").querySelector(".on");if(on)on.scrollIntoView({block:"nearest"});}
+function showDvList(show){$("dvList").hidden=!show;$("dvFiles").setAttribute("aria-expanded",String(show));if(show)renderDvList();}
+$("dvFiles").addEventListener("click",()=>showDvList($("dvList").hidden));
+$("dvQ").addEventListener("input",renderDvList);
+$("dvItems").addEventListener("click",e=>{const b=e.target.closest("[data-vi]");if(!b)return;VIDX=+b.dataset.vi;if(matchMedia("(max-width:760px)").matches)showDvList(false);openDoc(VLIST[VIDX],true);});
 async function openDoc(d,inList){if(!inList){VLIST=[d];VIDX=0;}
-  const b=await blobGet(d.id);if(!b){toast("This file isn't on this device yet. Press Sync while online.");return;}
+  const first=$("docViewer").hidden;
   $("dvBody").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));
-  VIEWING=d;$("dvTitle").textContent=d.name;const many=VLIST.length>1;$("dvPrev").hidden=$("dvNext").hidden=!many;$("dvCount").textContent=many?`${VIDX+1} / ${VLIST.length}`:"";$("dvBody").innerHTML='<div class="empty" style="color:#fff">Opening…</div>';$("docViewer").hidden=false;document.body.style.overflow="hidden";$("dvClose").focus();
+  VIEWING=d;$("dvTitle").textContent=d.name;const many=VLIST.length>1;$("dvPrev").hidden=$("dvNext").hidden=$("dvFiles").hidden=!many;$("dvCount").textContent=many?`${VIDX+1} / ${VLIST.length}`:"";
+  $("docViewer").hidden=false;document.body.style.overflow="hidden";
+  if(first){showDvList(many&&!matchMedia("(max-width:760px)").matches);$("dvClose").focus();}else if(!$("dvList").hidden)renderDvList();
+  dvMsg(`Opening ${d.name}…`,true);
+  let b=await blobGet(d.id);
+  if(!b&&d.chunks){if(!navigator.onLine){dvMsg(`${d.name} is in your account but not on this device yet. Connect to the internet and press Sync, or open it again when online.`);return;}
+    try{dvMsg(`Downloading ${d.name} from your account…`,true);await fetchDocNow(d);if(VIEWING!==d)return;b=await blobGet(d.id);if(!$("dvList").hidden)renderDvList();}catch(e){if(VIEWING===d)dvMsg(`Couldn't download ${d.name} right now. Press Sync while online, then try again.`);return;}}
+  if(!b){dvMsg(`${d.name} isn't on this device yet. Press Sync while online.`);return;}
+  if(VIEWING!==d)return;
   if(d.type!=="application/pdf"){const u=URL.createObjectURL(b);$("dvBody").innerHTML=`<img src="${u}" alt="${esc(d.name)}">`;return;}
   try{if(!window.pdfjsLib){await loadScript("vendor/pdf.min.js");window.pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdf.worker.min.js";}
-    const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await b.arrayBuffer())}).promise,wrap=document.createElement("div");wrap.className="pg";$("dvBody").innerHTML="";$("dvBody").appendChild(wrap);
+    const pdf=await window.pdfjsLib.getDocument({data:new Uint8Array(await b.arrayBuffer())}).promise;if(VIEWING!==d)return;
+    const wrap=document.createElement("div"),st=document.createElement("div");wrap.className="pg";st.className="dv-status";$("dvBody").innerHTML="";$("dvBody").appendChild(wrap);
+    const N=pdf.numPages;if(N>1){wrap.appendChild(st);}
     const W=Math.min(900,$("dvBody").clientWidth-20)*(devicePixelRatio||1);
-    for(let i=1;i<=pdf.numPages&&VIEWING===d;i++){const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v0.width}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;wrap.appendChild(cv);await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;}
-  }catch(e){$("dvBody").innerHTML='<div class="empty" style="color:#fff">Couldn\'t show this PDF here. Use Save to device to open it.</div>';}
+    for(let i=1;i<=N&&VIEWING===d;i++){st.textContent=`Opening ${d.name} · page ${i} of ${N}…`;const pg=await pdf.getPage(i),v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:W/v0.width}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;wrap.appendChild(cv);await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;}
+    if(VIEWING===d)st.remove();
+  }catch(e){if(VIEWING===d)dvMsg("Couldn't show this PDF here. Use Save to device to open it.");}
 }
 function closeViewer(){$("docViewer").hidden=true;document.body.style.overflow="";$("dvBody").querySelectorAll("img").forEach(i=>URL.revokeObjectURL(i.src));$("dvBody").innerHTML="";VIEWING=null;}
 $("dvClose").addEventListener("click",closeViewer);$("dvShare").addEventListener("click",()=>VIEWING&&shareDoc(VIEWING));$("dvSave").addEventListener("click",()=>VIEWING&&saveDoc(VIEWING));
