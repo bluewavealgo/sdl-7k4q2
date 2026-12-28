@@ -417,6 +417,8 @@ function planLedger(){const used=new Set();
     const ex=S.example?null:S.contracts.filter(c=>!used.has(c.id)&&lShip(c,r)&&dn(c.on)!=null&&on!=null&&Math.abs(dn(c.on)-on)<=3).sort((a,b)=>Math.abs(dn(a.on)-on)-Math.abs(dn(b.on)-on))[0]||null;
     if(!ex)return {r,ex:null,ch:[],status:"new"};used.add(ex.id);
     const ch=LF.filter(([k])=>r[k]!==undefined&&r[k]!==""&&r[k]!==null&&(typeof r[k]==="boolean"?!!ex[k]!==r[k]:String(ex[k]??"")!==String(r[k]))).map(([k,l])=>({k,l,from:ex[k],to:r[k]}));
+    /* company and fleet: only filled in where the app has none, never overwritten */
+    [["company","Company"],["fleet","Fleet"]].forEach(([k,l])=>{if(r[k]&&!String(ex[k]||"").trim())ch.push({k,l,from:"",to:r[k]});});
     return {r,ex,ch,status:ch.length?"update":"same"};});
   const trips=LIMP.trips.map(r=>{const ex=S.example?null:(S.trips||[]).find(t=>dn(t.left)!=null&&Math.abs(dn(t.left)-dn(r.left))<=1);
     if(!ex)return {r,ex:null,ch:[],status:"new"};const ch=[["name","Where"],["arr","Back in India"],["notes","Notes"]].filter(([k])=>r[k]&&String(ex[k]||"")!==String(r[k])).map(([k,l])=>({k,l,from:ex[k],to:r[k]}));return {r,ex,ch,status:ch.length?"update":"same"};});
@@ -433,12 +435,12 @@ function renderLedgerImport(){
     ${P.cons.map(x=>`<tr><td class="mono">${esc(x.r.cdc||"")}</td><td><b>${esc(x.r.vessel)}</b><span class="sub">${esc(x.r.rank||"")}</span></td><td class="mono">${fmt(dn(x.r.on))} → ${x.r.off?fmt(dn(x.r.off)):"onboard"}<span class="sub">${esc(x.r.onPort||"")}${x.r.onIndia?" (India)":""} → ${esc(x.r.offPort||"")}</span></td><td class="mono">${x.r.left?fmt(dn(x.r.left)):"(same stay)"} → ${x.r.arr?fmt(dn(x.r.arr)):"(continues)"}</td><td>${pill(x)}${chl(x)}</td></tr>`).join("")}
     ${P.trips.map(x=>`<tr><td>🏝</td><td><b>${esc(x.r.name)}</b><span class="sub">Trip abroad · not sea service</span></td><td class="muted">—</td><td class="mono">${fmt(dn(x.r.left))} → ${x.r.arr?fmt(dn(x.r.arr)):"abroad"}</td><td>${pill(x)}${chl(x)}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="small muted" style="margin:0">Matching: same ship and a sign-on within 3 days. CDC dates and passport dates in the file replace what's in the app for matched contracts. Company, fleet, ship type and documents you entered are kept.</p>
+    <p class="small muted" style="margin:0">Matching: same ship and a sign-on within 3 days. CDC dates and passport dates in the file replace what's in the app for matched contracts. Company and fleet are only filled in where they're blank; ship type and documents you entered are kept.</p>
     <div class="actions"><button type="button" class="btn-primary" id="lImpGo"${nNew+nUp?"":" disabled"}>${nNew+nUp?`Save: ${[nNew?nNew+" new":"",nUp?nUp+" updated":""].filter(Boolean).join(", ")}`:"Nothing to change"}</button><button type="button" class="btn-ghost" id="lImpCancel">Close</button></div></div>`;
   $("lImpCancel").onclick=()=>{LIMP=null;renderLedgerImport();};
   $("lImpGo").onclick=()=>{if(S.example)leaveExample();const now=Date.now(),Q=planLedger();let nC=0,uC=0,nT=0,uT=0;
     Q.cons.forEach(x=>{const r=x.r;
-      if(x.status==="new"){const c={id:"cdc-"+(r.imo||normName(r.vessel))+"-"+r.on,vessel:r.vessel,type:r.type||"",company:"",fleet:"",rank:r.rank||"",imo:r.imo||"",flag:r.flag||"",registry:r.registry||"",officialNo:r.officialNo||"",gt:r.gt||"",tradeArea:r.tradeArea||"",propulsionKw:r.propulsionKw||"",propellingDays:"",watch:"",on:r.on,off:r.off||"",left:r.left||"",arr:r.arr||"",onIndia:!!r.onIndia,offIndia:!!r.offIndia,onPort:r.onPort||"",offPort:r.offPort||"",coastal:false,notes:r.cdc?"CDC entry "+r.cdc:"",source:"CDC + passport file",u:now};
+      if(x.status==="new"){const c={id:"cdc-"+(r.imo||normName(r.vessel))+"-"+r.on,vessel:r.vessel,type:r.type||"",company:r.company||"",fleet:r.fleet||"",rank:r.rank||"",imo:r.imo||"",flag:r.flag||"",registry:r.registry||"",officialNo:r.officialNo||"",gt:r.gt||"",tradeArea:r.tradeArea||"",propulsionKw:r.propulsionKw||"",propellingDays:"",watch:"",on:r.on,off:r.off||"",left:r.left||"",arr:r.arr||"",onIndia:!!r.onIndia,offIndia:!!r.offIndia,onPort:r.onPort||"",offPort:r.offPort||"",coastal:false,notes:r.cdc?"CDC entry "+r.cdc:"",source:"CDC + passport file",u:now};
         S.contracts.push(c);nC++;}
       else if(x.status==="update"){x.ch.forEach(c=>{x.ex[c.k]=c.to;if((c.k==="left"||c.k==="arr")&&x.ex.passEst){delete x.ex.passEst[c.k];if(!Object.keys(x.ex.passEst).length)delete x.ex.passEst;}});x.ex.u=now;uC++;}});
     S.trips=S.trips||[];
