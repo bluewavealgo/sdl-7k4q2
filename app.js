@@ -1195,7 +1195,7 @@ function renderCerts(){
     else{if(gov)rows+=mem(gov,"Current");older=g.all.filter(c=>!c.hidden&&c!==gov).sort((a,b)=>String(b.issued||"").localeCompare(String(a.issued||"")));}
     return `<div class="cgroup ${s}"><div class="cg-head"><div class="cg-t"><span class="tchip" style="--tc:${KC[g.kind]||"var(--cx)"}">${esc(CERT_KIND[g.kind]||"Other")}</span><b>${esc(g.label)}</b>${scanN(g)?`<span class="small muted">📎 ${scanN(g)} scan${scanN(g)>1?"s":""}</span>`:""}</div>
       <div class="cg-s"><span class="pill ${STPILL[s]||"UNK"}">${s==="noexp"?"No expiry":STLBL[s]}</span>${e!=null?`<div>${s==="expired"?"expired":"until"} ${fmt(e)}</div><div class="muted">${relDays(e)}</div>`:""}</div></div>
-      ${rows}${older.length?`<details><summary>${older.length} older ${g.kind==="course"?"refresher"+(older.length>1?"s":""):"certificate"+(older.length>1?"s":"")} (superseded)</summary>${older.map(c=>mem(c,"Older · superseded")).join("")}</details>`:""}
+      ${rows}${older.length?`<details><summary>${(()=>{const av=g.kind==="course"?0:older.filter(c=>["valid","soon"].includes(expStatus(c))).length,old=older.length-av;return [av?`${av} more valid`:"",old?`${old} older ${g.kind==="course"?"refresher"+(old>1?"s":""):"certificate"+(old>1?"s":"")} (superseded)`:""].filter(Boolean).join(" · ");})()}</summary>${older.map(c=>mem(c,c.kind!=="course"&&["valid","soon"].includes(expStatus(c))?"Also valid":"Older · superseded")).join("")}</details>`:""}
       ${hid.length?`<details><summary>${hid.length} hidden</summary>${hid.map(c=>mem(c,"Hidden")).join("")}</details>`:""}</div>`;}).join("");
   fillCertThumbs();
 }
@@ -1210,6 +1210,60 @@ $("certForm").addEventListener("submit",e=>{e.preventDefault();const name=$("ce_
   if(S.example)leaveExample();S.certs=S.certs||[];const id=$("ce_id").value,ex=S.certs.find(x=>x.id===id);
   const c=Object.assign(ex||{source:"manual"},{name,kind:$("ce_kind").value,number:$("ce_number").value.trim(),issuer:$("ce_issuer").value.trim(),issued:iss,expires:exp,notes:$("ce_notes").value.trim(),u:Date.now()});
   if(!ex){c.id="cert-m"+uid();S.certs.push(c);}saveLocal();$("certFormCard").hidden=true;render();renderCerts();toast(ex?"Certificate updated":"Certificate added");});
+/* ---------- add certificates from an Excel list (read on this device only) ---------- */
+let CX=null;
+const nNo=v=>String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+function xDate(v,X){if(v==null||v==="")return "";if(typeof v==="number"){const d=X.SSF.parse_date_code(v);return d?`${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`:"";}
+  const t=String(v).trim();if(/^(na|n\/a|-|nil|none)$/i.test(t))return "";let m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[0];m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`:"";}
+function cxClassify(name,sheet){const n=String(name).trim();
+  if(/vships|v\.ships/i.test(sheet))return {kind:"course",name:n};
+  if(/\bdce\b/i.test(n))return {kind:"endorsement",name:"DC Endorsement "+n.replace(/^dce\s*/i,"").replace(/\s*-\s*/," ")+" · Management"};
+  const flag=/marshall/i.test(n)?"Marshall Islands":/panama/i.test(n)?"Panama":"";
+  if(flag&&/endorsement/i.test(n)){const what=(n.match(/-\s*(.+?)\s*endorsement/i)||[,"STCW"])[1];return {kind:"endorsement",name:`Flag-state endorsement · ${flag} – ${what}`};}
+  if(flag&&/\bcdc\b/i.test(n))return {kind:"document",name:`${flag} CDC${/operational/i.test(n)?" (Operational level)":""}`};
+  if(/passport|\bcdc\b|indos|\bsid\b|seafarer.?s? identity|visa|yellow fever|vaccin/i.test(n))return {kind:"document",name:n==="SID"?"SID (Seafarer Identity Document)":n};
+  if(/\bcoc\b|competency/i.test(n))return {kind:"coc",name:n};
+  if(/medical (certificate|fitness)|\bmedical\b$/i.test(n))return {kind:"medical",name:n};
+  const FULL={PST:"Personal Survival Techniques (PST)",FPFF:"Fire Prevention & Fire Fighting (FPFF)",AFF:"Advanced Training in Fire Fighting (AFF)",MFA:"Medical First Aid (MFA)",PSCRB:"Proficiency in Survival Craft & Rescue Boats (PSCRB)",PSSR:"Personal Safety & Social Responsibilities (PSSR)",EFA:"Elementary First Aid (EFA)",STSDSD:"Security Training for Designated Security Duties (STSDSD)"};
+  if(FULL[n.toUpperCase()])return {kind:"course",name:FULL[n.toUpperCase()]};
+  return {kind:"course",name:n.replace(/^refresher\s*[-–:]\s*/i,"Refresher Training for ")};}
+function cxMatch(r){const a=nNo(r.number);
+  return (S.certs||[]).find(c=>{const b=nNo(c.number);return a.length>=5&&b.length>=5&&(a===b||(a.length>=6&&b.length>=6&&(a.endsWith(b)||b.endsWith(a))));})||null;}
+function planCx(){return CX.rows.map(r=>{const ex=S.example?null:cxMatch(r);if(!ex)return {r,ex:null,ch:[],kept:[],status:"new"};
+  const ch=[],kept=[];
+  [["issuer","Issued by"],["issued","Issued"],["expires","Expires"]].forEach(([k,l])=>{const v=r[k];if(!v)return;const cur=ex[k]||"";
+    if(!cur)ch.push({k,l,from:"",to:v});
+    else if(k==="expires"&&v>cur){ch.push({k,l,from:cur,to:v});if(r.issued&&r.issued>(ex.issued||""))ch.push({k:"issued",l:"Issued",from:ex.issued,to:r.issued});}
+    else if(cur!==v&&k!=="issuer")kept.push({l,app:cur,file:v});});
+  const seen=new Set();const ch2=ch.filter(c=>!seen.has(c.k)&&seen.add(c.k));
+  return {r,ex,ch:ch2,kept,status:ch2.length?"update":"same"};});}
+function renderCx(){const body=$("cxBody");if(!CX){body.hidden=true;body.innerHTML="";return;}body.hidden=false;
+  const P=planCx(),nN=P.filter(x=>x.status==="new").length,nU=P.filter(x=>x.status==="update").length,nS=P.length-nN-nU;
+  const dv=(k,v)=>["issued","expires"].includes(k)?(v?fmt(dn(v)):"—"):(v||"—");
+  const st=r=>{const s=expStatus({expires:r.expires});return s==="expired"?'<span class="pill ROR">Expired</span>':s==="soon"?'<span class="pill RNOR">Expires soon</span>':s==="noexp"?'<span class="pill UNK">No expiry</span>':'<span class="pill NR">Valid</span>';};
+  body.innerHTML=`<div style="display:flex;flex-direction:column;gap:12px">
+   <div><b>${P.length} document${P.length===1?"":"s"}</b> in ${esc(CX.name)}. Read on this device only.</div>
+   <div class="chips"><span class="pill NR">${nN} new</span><span class="pill RNOR">${nU} to update</span><span class="pill UNK">${nS} already up to date</span></div>
+   <div class="tbl-wrap"><table><thead><tr><th>Document</th><th>Number</th><th>Issued → expires</th><th>Status</th><th>Result</th></tr></thead><tbody>
+   ${P.map(x=>`<tr><td><b>${esc(x.r.name)}</b><span class="sub">${esc(CERT_KIND[x.r.kind]||"")}${x.ex&&x.ex.name!==x.r.name?" · matches “"+esc(x.ex.name)+"”":""}</span></td><td class="mono">${esc(x.r.number?(x.r.kind==="document"?maskNo(x.r.number):x.r.number):"—")}</td><td class="mono">${dv("issued",x.r.issued)} → ${x.r.expires?dv("expires",x.r.expires):"no expiry"}</td><td>${st(x.r)}</td>
+     <td>${x.status==="new"?'<span class="pill NR">New</span>':x.status==="update"?`<span class="pill RNOR">${x.ch.length} change${x.ch.length===1?"":"s"}</span>`:'<span class="pill UNK">Up to date</span>'}${x.ch.length?`<div class="small" style="margin-top:4px">${x.ch.map(c=>`${c.l}: <span class="muted">${esc(dv(c.k,c.from))}</span> → <b>${esc(dv(c.k,c.to))}</b>`).join("<br>")}</div>`:""}${x.kept.length?`<div class="small muted" style="margin-top:4px">${x.kept.map(c=>`${c.l} differs: app ${esc(dv(c.l==="Issued"?"issued":"expires",c.app))}, file ${esc(dv(c.l==="Issued"?"issued":"expires",c.file))} (kept app)`).join("<br>")}</div>`:""}</td></tr>`).join("")}
+   </tbody></table></div>
+   <p class="small muted" style="margin:0">Matched by certificate number. For matched certificates only blank details are filled in, and the expiry is moved forward when your file has a later one (a renewal). Refreshers are grouped with their original course automatically.</p>
+   <div class="actions"><button type="button" class="btn-primary" id="cxGo"${nN+nU?"":" disabled"}>${nN+nU?`Save: ${[nN?nN+" new":"",nU?nU+" updated":""].filter(Boolean).join(", ")}`:"Nothing to change"}</button><button type="button" class="btn-ghost" id="cxClose">Close</button></div></div>`;
+  $("cxClose").onclick=()=>{CX=null;renderCx();};
+  $("cxGo").onclick=()=>{if(S.example)leaveExample();S.certs=S.certs||[];const now=Date.now();let a=0,u=0;
+    planCx().forEach(x=>{if(x.status==="new"){const c={kind:x.r.kind,name:x.r.name,number:x.r.number,issuer:x.r.issuer,issued:x.r.issued,expires:x.r.expires,notes:x.r.notes||"",source:"Excel list",u:now};c.id=certId(c);if(S.certs.some(y=>y.id===c.id))c.id="cert-x"+uid();S.certs.push(c);a++;}
+      else if(x.status==="update"){x.ch.forEach(c=>x.ex[c.k]=c.to);x.ex.u=now;u++;}});
+    CX=null;GCACHE=null;saveLocal();render();renderCerts();renderCx();toast(`Saved: ${a} certificate${a===1?"":"s"} added, ${u} updated. Press Sync to save to your account.`,7000);};}
+$("certXlsx").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{if(!window.XLSX)await loadScript("vendor/xlsx.mini.min.js");const X=window.XLSX,wb=X.read(await f.arrayBuffer(),{type:"array"});const rows=[];
+    wb.SheetNames.forEach(sn=>{const A=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});const hi=A.findIndex(r=>r.some(v=>/document name|certificate name/i.test(String(v))));if(hi<0)return;
+      const H=A[hi].map(v=>String(v).toLowerCase()),col=re=>H.findIndex(h=>re.test(h));
+      const cN=col(/document name|certificate name/),cNo=col(/certificate n|number|cert\.? no/),cI=col(/issue/),cE=col(/expir|valid/),cP=col(/place/),cB=col(/issued by|issuer|authority/);
+      A.slice(hi+1).forEach(r=>{const name=String(r[cN]||"").trim();if(!name)return;const cls=cxClassify(name,sn);const by=cB>=0?String(r[cB]||"").trim():"",pl=cP>=0?String(r[cP]||"").trim():"";
+        rows.push(Object.assign(cls,{number:cNo>=0?String(r[cNo]||"").trim():"",issued:xDate(r[cI],X),expires:xDate(r[cE],X),issuer:by&&pl&&!by.toLowerCase().includes(pl.toLowerCase())?`${by} (${pl})`:(by||pl)}));});});
+    if(!rows.length)throw new Error("none");CX={name:f.name,rows};renderCx();$("cxBody").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(err){CX=null;renderCx();toast("Couldn't read a document list from this file. It needs a “Document Name” column.",6000);}});
 let pendingCDel=null;
 $("certList").addEventListener("click",e=>{const row=e.target.closest(".cert");if(!row)return;const c=(S.certs||[]).find(x=>x.id===row.dataset.id);if(!c)return;
   if(e.target.closest("[data-reveal]")){const n=row.querySelector("[data-num]"),b=e.target.closest("[data-reveal]");const shown=b.textContent==="Hide";n.textContent=shown?maskNo(n.dataset.num):n.dataset.num;b.textContent=shown?"Show":"Hide";return;}

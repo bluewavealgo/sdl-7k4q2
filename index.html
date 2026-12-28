@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Sea Days">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="app.css?v=202612271655">
-<link rel="stylesheet" href="glass.css?v=202612271655">
+<link rel="stylesheet" href="app.css?v=202612281606">
+<link rel="stylesheet" href="glass.css?v=202612281606">
 <script>try{var t=localStorage.getItem("sdlTheme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 </head>
 <body class="locked">
@@ -243,7 +243,8 @@
       <nav class="bb-tabs" aria-label="Document bank views"><a href="#docs" data-bv="docs">📁 Folders <b class="badge" id="docBadge" hidden>0</b></a><a href="#certs" data-bv="certs">🎓 Certificates <b class="badge" id="certBadge" hidden>0</b></a><a href="#sheet" data-bv="sheet">▤ Sheet</a></nav>
     </div>
     <section class="view" id="v-certs" data-title="Document bank · Certificates" hidden>
-      <div class="vhead"><div><p class="muted">Your <b>certificates</b>, grouped by course: the original course stays valid for life and the <b>latest refresher</b> decides whether you are current. Filled in from your seafarer profile; tap <b>Attach scan</b> to keep the file with it.</p></div><div class="row-act"><a class="btn" href="#upload">Update from seafarer profile</a><button type="button" class="btn-primary" id="certAdd">+ Add certificate</button></div></div>
+      <div class="vhead"><div><p class="muted">Your <b>certificates</b>, grouped by course: the original course stays valid for life and the <b>latest refresher</b> decides whether you are current. Filled in from your seafarer profile; tap <b>Attach scan</b> to keep the file with it.</p></div><div class="row-act"><a class="btn" href="#upload">Update from seafarer profile</a><label class="btn" for="certXlsx">Add from Excel</label><input type="file" id="certXlsx" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><button type="button" class="btn-primary" id="certAdd">+ Add certificate</button></div></div>
+      <div class="card card-b" id="cxBody" hidden></div>
       <div class="card" id="certFormCard" hidden>
         <div class="card-h"><h2 id="certFormTitle">Add certificate</h2><button type="button" class="btn-ghost btn-sm" id="certFormClose">Close</button></div>
         <form id="certForm" class="card-b" novalidate>
@@ -452,6 +453,6 @@
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
 })();
 </script>
-<script src="app.js?v=202612271655"></script>
+<script src="app.js?v=202612281606"></script>
 </body>
 </html>
