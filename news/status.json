@@ -1,5 +1,5 @@
 {
- "at": 1798564553072,
+ "at": 1798587502100,
  "feeds": {
   "Marine Insight (maritime)": 15,
   "gCaptain (maritime)": 12,
@@ -7,7 +7,7 @@
   "Hellenic Shipping News (maritime)": 20,
   "Google News (maritime)": 40,
   "The Hindu (india)": 40,
-  "India Today (india)": "failed: <urlopen error [Errno 101] Network is unreachable>",
+  "India Today (india)": 20,
   "Times of India (india)": 20,
   "NDTV (india)": 20,
   "Hindustan Times (india)": 40,
@@ -24,14 +24,14 @@
   "Smartprix (tech)": 20,
   "Beebom (tech)": 10
  },
- "new": 306,
+ "new": 106,
  "bySection": {
-  "maritime": 62,
-  "india": 118,
-  "markets": 71,
-  "tech": 55
+  "maritime": 27,
+  "india": 67,
+  "markets": 10,
+  "tech": 2
  },
- "withPoints": 267,
- "withImage": 264,
- "withPrice": 7
+ "withPoints": 85,
+ "withImage": 80,
+ "withPrice": 0
 }
